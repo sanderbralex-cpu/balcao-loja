@@ -1,0 +1,5 @@
+tipo;descricao;mei;valor;vencimento;pago_em;valor_pago;origem;frente;documento
+energia;Energia dezembro;1;231,40;10/01/2027;;;;;2026-12-16_conta_energia_MEI1_231,40.pdf
+mercadoria;Boleto Distribuidora Exemplo NF 4567 (1/2);1;523,50;11/01/2027;;;;Eletro;2026-12-16_boleto_distribuidora_MEI1_523,50.pdf
+internet;Internet novembro;1;110,00;05/12/2026;04/12/2026;110,00;banco;;2026-12-04_comprovante_internet_MEI1_110,00.jpg
+imposto;DAS dezembro;2;82,05;20/12/2026;;;;;2026-12-16_das_MEI2_82,05.pdf

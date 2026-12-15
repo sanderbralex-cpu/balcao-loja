@@ -283,6 +283,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
 <section id="contas">
  <div class="card"><h2>Contas a pagar</h2><div class="kpis" id="k-kpis"></div><div id="k-meis" style="margin-top:8px"></div></div>
  <div class="card"><h3>Vencidas e dos próximos 10 dias</h3><div id="k-lista"></div></div>
+ <div class="card"><h3>📥 Contas lidas da pasta ENTRADA</h3><p class="muted">O Alex lê os boletos, contas e comprovantes da pasta ENTRADA e manda uma planilha. Abra aqui: as contas novas entram na lista e as já pagas ficam marcadas. Nada é lançado duas vezes.</p><input type="file" id="k-csv" accept=".csv,text/csv"><div id="k-csv-res" class="muted"></div></div>
  <div class="card">
   <h3>Cadastrar conta</h3>
   <label>Que conta é?</label>
@@ -335,7 +336,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
-  <p class="muted">Versão 1.0 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
+  <p class="muted">Versão 1.1 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
  </div>
 </section>
 </main>
@@ -483,6 +484,18 @@ $("#aj-resumo").onclick=mandarResumo;$("#c-resumo").onclick=mandarResumo;
 document.querySelectorAll("#aj-ass button").forEach(b=>b.onclick=()=>document.querySelectorAll("#aj-ass button").forEach(x=>x.classList.toggle("on",x===b)));
 $("#aj-mandar").onclick=()=>{const a=(document.querySelector("#aj-ass button.on")||{}).textContent||"";const t=$("#aj-txt").value.trim();const agora=new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
  abrirZapCom(D.cfg.alexzap,"🆘 Alex, preciso de ajuda: "+a+(t?"\n"+t:"")+"\n\n(mandado do app da loja, "+agora+")");$("#aj-txt").value=""};
+
+/* v1.1: contas lidas da pasta ENTRADA (CSV) */
+function dataISO(x){x=String(x||"").trim();let m=x.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(m){const y=m[3].length===2?"20"+m[3]:m[3];return y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")}return /^\d{4}-\d{2}-\d{2}$/.test(x)?x:""}
+function meiDe(x){x=semAc(x);if(!x)return "mei1";if(x==="2"||x==="mei2"||x===semAc(D.cfg.mei2))return "mei2";return "mei1"}
+function importarContasCSV(t){const rows=lerCSV(t);let novas=0,pagas=0,iguais=0,erro=0;
+ rows.forEach(r=>{const valor=numBR(r.valor),venc=dataISO(r.vencimento),desc=(r.descricao||r["descrição"]||"").trim();if(!valor||!venc||!desc){erro++;return}
+  const tipo=TIPOS_CONTA[semAc(r.tipo)]?semAc(r.tipo):"outra",mei=meiDe(r.mei),pago=dataISO(r.pago_em);
+  let c=D.contas.find(k=>semAc(k.desc)===semAc(desc)&&k.venc===venc&&Math.abs(k.valor-valor)<0.01);
+  if(!c){c={id:id(),grupo:id(),tipo,desc,mei,frente:(r.frente||"").trim(),valor,venc,n:1,de:1,rep:"unica",pago:null,valorPago:0,doc:(r.documento||"").trim()};D.contas.push(c);novas++}else iguais++;
+  if(pago&&!c.pago){c.pago=pago;c.valorPago=numBR(r.valor_pago)||valor;c.origem=semAc(r.origem)==="gaveta"?"gaveta":"banco";if(c.tipo!=="mercadoria")D.saidas.push({id:id(),data:pago,hora:"",tipo:"loja",desc:`${TIPOS_CONTA[c.tipo].replace(/^\S+ /,"")}: ${c.desc}`,valor:c.valorPago,mei:c.mei,frente:c.frente||"",conta:c.id,cat:c.tipo,origem:c.origem});pagas++}});
+ save();render();return `${novas} conta(s) nova(s), ${pagas} marcada(s) como paga(s), ${iguais} já estavam no app${erro?`, ${erro} linha(s) sem descrição, valor ou vencimento (ver com o Alex)`:""}.`}
+$("#k-csv").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const m=importarContasCSV(rd.result);$("#k-csv-res").textContent=m;toast("Planilha de contas lida ✔")};rd.readAsText(f,"utf-8");e.target.value=""};
 /* v0.9: MODO BALCÃO (simples) */
 const modoSimples=()=>D.cfg.modo!=="completo";
 $("#h-inicio").onclick=()=>irPara("inicio");
