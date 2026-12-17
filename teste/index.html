@@ -138,7 +138,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <button class="acao" data-ia="crediario" style="background:#8a6d00"><span class="ic">📒</span><span>Recebi uma parcela<small>cliente veio pagar o crediário</small></span></button>
   <button class="acao" data-ia="recepcao" style="background:#1f5fbf"><span class="ic">📦</span><span>Chegou mercadoria<small>com a nota do fornecedor na mão</small></span></button>
   <button class="acao" data-ia="pedidos" style="background:#6b3fa0"><span class="ic">📝</span><span>Orçamento ou reserva<small>cliente quer saber o preço ou separar</small></span></button>
-  <button class="acao" data-ia="caixa" style="background:#b3261e"><span class="ic">💸</span><span>Saiu dinheiro<small>gasto da loja ou para casa</small></span></button>
+  <button class="acao" data-ia="caixa" style="background:#b3261e"><span class="ic">💸</span><span>Saiu dinheiro<small>gasto, compra de mercadoria ou para casa</small></span></button>
   <button class="acao" data-ia="contas" style="background:#555"><span class="ic">🧾</span><span>Pagar uma conta<small>luz, internet, boleto, DAS</small></span></button>
   <button class="acao" data-ia="fechar" style="background:#0f7c86"><span class="ic">🔒</span><span>Fechar o dia<small>contar o dinheiro da gaveta</small></span></button>
   <button class="acao" data-ia="config" style="background:#2e7d32"><span class="ic">💾</span><span>Guardar cópia<small>todo sábado</small></span></button>
@@ -267,10 +267,11 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
  </div>
  <div class="card">
   <h3>Saída de dinheiro</h3>
-  <div class="opts" id="s-tipo"><button data-v="loja" class="on">Despesa da loja</button><button data-v="casa">Para a casa</button></div>
+  <div class="opts" id="s-tipo"><button data-v="loja" class="on">Despesa da loja</button><button data-v="merc">📦 Comprei mercadoria</button><button data-v="casa">Para a casa</button></div>
+  <label>Saiu de onde?</label><div class="opts" id="s-orig"><button data-v="gaveta" class="on">💵 Da gaveta</button><button data-v="banco">📲 Pix ou banco</button></div>
   <label>Saiu do dinheiro de qual MEI?</label><div class="opts" id="s-mei"></div>
-  <label>Frente (se a despesa for de um nicho; vazio = de todas)</label><input id="s-frente" list="lista-frentes" placeholder="Todas / compartilhada">
-  <div class="row"><div><label>Para quê</label><input id="s-desc"></div><div><label>Valor R$</label><input id="s-val" type="number" step="0.01" inputmode="decimal"></div></div>
+  <label id="s-frente-lab">Frente (se a despesa for de um nicho; vazio = de todas)</label><input id="s-frente" list="lista-frentes" placeholder="Todas / compartilhada">
+  <div class="row"><div><label id="s-desc-lab">Para quê</label><input id="s-desc"></div><div><label>Valor R$</label><input id="s-val" type="number" step="0.01" inputmode="decimal"></div></div>
   <button class="big sec" id="s-add">Registrar saída</button>
  </div>
  <div class="card"><h3>Fechamento</h3>
@@ -381,7 +382,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
-  <p class="muted">Versão 1.2 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
+  <p class="muted">Versão 1.3 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
  </div>
 </section>
 </main>
@@ -454,9 +455,18 @@ function bindDel(root){root.querySelectorAll("[data-rc]").forEach(b=>b.onclick=(
 
 /* CAIXA */
 opts("#s-tipo");
-$("#s-add").onclick=()=>{const desc=$("#s-desc").value.trim(),val=Number($("#s-val").value);if(!desc||!(val>0))return toast("Preencha para quê e o valor");if(!optVal("#s-mei"))return toast("Escolha de qual MEI saiu o dinheiro");
- if(!confirm(`Registrar saída de ${brl(val)} (${optVal("#s-tipo")==="casa"?"para a casa":"despesa da loja"}, ${meiNome(optVal("#s-mei"))}): ${desc}?`))return;
- D.saidas.push({id:id(),data:$("#c-data").value||hoje(),hora:new Date().toTimeString().slice(0,5),tipo:optVal("#s-tipo"),desc,valor:val,mei:optVal("#s-mei"),frente:$("#s-frente").value.trim()});save();$("#s-desc").value="";$("#s-val").value="";$("#s-frente").value="";toast("Saída registrada");render()};
+opts("#s-orig");
+/* v1.3: compra simples de mercadoria (mercadinho e qualquer frente) e origem do dinheiro */
+document.querySelectorAll("#s-tipo button").forEach(b=>b.addEventListener("click",()=>{const m=b.dataset.v==="merc";$("#s-desc-lab").textContent=m?"De quem comprou (e o quê)":"Para quê";$("#s-frente-lab").textContent=m?"Para qual balcão é a mercadoria":"Frente (se a despesa for de um nicho; vazio = de todas)";if(m&&!$("#s-frente").value)$("#s-frente").value="Mercadinho"}));
+$("#s-add").onclick=()=>{const desc=$("#s-desc").value.trim(),val=Number($("#s-val").value),tp=optVal("#s-tipo")||"loja",org=optVal("#s-orig")||"gaveta";if(!desc||!(val>0))return toast(tp==="merc"?"Escreva de quem comprou e o valor":"Preencha para quê e o valor");if(!optVal("#s-mei"))return toast("Escolha de qual MEI saiu o dinheiro");
+ const fr=$("#s-frente").value.trim()||(tp==="merc"?"Mercadinho":"");
+ const nomeT=tp==="casa"?"para a casa":tp==="merc"?"compra de mercadoria":"despesa da loja";
+ if(!confirm(`Registrar ${nomeT}: ${brl(val)}\n${desc}\n${meiNome(optVal("#s-mei"))}${fr?" · "+fr:""} · ${org==="banco"?"pago por Pix ou banco (não mexe na gaveta)":"saiu da gaveta"}?`))return;
+ const d=$("#c-data").value||hoje(),sid=id();
+ D.saidas.push({id:sid,data:d,hora:new Date().toTimeString().slice(0,5),tipo:tp,desc,valor:val,mei:optVal("#s-mei"),frente:fr,origem:org});
+ if(tp==="merc")(D.compras=D.compras||[]).push({id:id(),data:d,prod:"Compra simples: "+desc,frente:fr,mei:optVal("#s-mei"),qt:1,custo:val,frete:0,valor:val,forn:desc,saida:sid});
+ save();$("#s-desc").value="";$("#s-val").value="";$("#s-frente").value="";toast(tp==="merc"?"Compra registrada ✔":"Saída registrada");render()};
+function apagarSaida(sid){const x=D.saidas.find(s=>s.id===sid);if(!x)return;if(!confirm(`Apagar a saída "${x.desc}" de ${brl(x.valor)}?`))return;D.saidas=D.saidas.filter(s=>s.id!==sid);D.compras=(D.compras||[]).filter(c=>c.saida!==sid);save();render();toast("Saída apagada")}
 ["#c-abre","#c-conta"].forEach(s=>$(s).addEventListener("change",()=>{const d=$("#c-data").value||hoje();D.caixa[d]={abre:Number($("#c-abre").value)||0,conta:$("#c-conta").value===""?null:Number($("#c-conta").value)};save();render()}));
 $("#c-data").addEventListener("change",render);
 
@@ -940,13 +950,13 @@ function render(){
  const soma=(arr,f)=>arr.filter(f).reduce((a,b)=>a+Number(b.valor||0)-Number(b.pagoAntes||0),0);
  const din=soma(vs,v=>v.forma==="dinheiro")+0,pix=soma(vs,v=>v.forma==="pix"),car=soma(vs,v=>v.forma==="debito"||v.forma==="credito"),cre=vs.filter(v=>v.forma==="crediario").reduce((a,v)=>a+(Number(v.valor)||0),0);
  const entCred=vs.filter(v=>v.forma==="crediario").reduce((a,v)=>a+(Number(v.entrada)||0),0);
- const sLoja=soma(ss,s=>s.tipo==="loja"&&s.origem!=="banco"),sCasa=soma(ss,s=>s.tipo==="casa"&&s.origem!=="banco");
+ const sLoja=soma(ss,s=>(s.tipo==="loja"||s.tipo==="merc")&&s.origem!=="banco"),sCasa=soma(ss,s=>s.tipo==="casa"&&s.origem!=="banco");
  $("#c-kpis").innerHTML=`<div class="kpi"><b>${brl(soma(vs,()=>true))}</b><span>Total de vendas e recebimentos</span></div><div class="kpi"><b>${brl(din)}</b><span>Dinheiro</span></div><div class="kpi"><b>${brl(pix)}</b><span>Pix</span></div><div class="kpi"><b>${brl(car)}</b><span>Cartão</span></div><div class="kpi aviso"><b>${brl(cre)}</b><span>Vendido no crediário</span></div><div class="kpi alerta"><b>${brl(sLoja+sCasa)}</b><span>Saídas (casa ${brl(sCasa)})</span></div>`;
  const cx=D.caixa[cd]||{abre:0,conta:null};$("#c-abre").value=cx.abre||"";$("#c-conta").value=cx.conta??"";
  const deveria=(cx.abre||0)+din+entCred-sLoja-sCasa;
  window.RESUMO={data:cd,tot:soma(vs,()=>true),din,pix,car,cre,saidas:sLoja+sCasa,casa:sCasa,deveria,conta:cx.conta,nv:vs.filter(v=>!v.recebimento).length};
  $("#c-fecha").innerHTML=`Dinheiro que deveria ter na gaveta: <b>${brl(deveria)}</b>`+(cx.conta!=null?`<br>Contado: <b>${brl(cx.conta)}</b> · Diferença: <b style="color:${Math.abs(cx.conta-deveria)<0.01?"var(--v)":"var(--r)"}">${brl(cx.conta-deveria)}</b>`:"<br><span class='muted'>Escreva o dinheiro contado para ver a diferença.</span>")+`<br><span class="muted">Considera: abertura + vendas em dinheiro + entradas de crediário − saídas. Se a entrada do crediário foi em Pix, ajuste.</span>`;
- $("#c-lista").innerHTML=tabelaVendas(vs.slice().reverse())+(ss.length?`<h3>Saídas</h3><table><tr><th>Hora</th><th>Tipo</th><th>Para quê</th><th class="num">Valor</th></tr>${ss.map(s=>`<tr><td>${esc(s.hora)}</td><td>${s.tipo==="casa"?"🏠 casa":"loja"} · ${esc(meiNome(s.mei))}${s.frente?" · "+esc(s.frente):""}</td><td>${esc(s.desc)}</td><td class="num">${brl(s.valor)}</td></tr>`).join("")}</table>`:"");bindDel($("#c-lista"));
+ $("#c-lista").innerHTML=tabelaVendas(vs.slice().reverse())+(ss.length?`<h3>Saídas</h3><table><tr><th>Hora</th><th>Tipo</th><th>Para quê</th><th class="num">Valor</th></tr>${ss.map(s=>`<tr><td>${esc(s.hora)}</td><td>${s.tipo==="casa"?"🏠 casa":s.tipo==="merc"?"📦 mercadoria":"loja"} · ${esc(meiNome(s.mei))}${s.frente?" · "+esc(s.frente):""}${s.origem==="banco"?" · 📲":""}</td><td>${esc(s.desc)}</td><td class="num">${brl(s.valor)} <button style="padding:2px 8px;font-size:13px;min-height:0;background:#eee;color:#333" data-dels="${s.id}" title="apagar">✕</button></td></tr>`).join("")}</table>`:"");bindDel($("#c-lista"));$("#c-lista").querySelectorAll("[data-dels]").forEach(b=>b.onclick=()=>apagarSaida(b.dataset.dels));
  /* crediario */
  const abertas=D.parcelas.filter(p=>!p.pago),lim7=addMes(h,0);const em7=new Date();em7.setDate(em7.getDate()+7);const d7=em7.toISOString().slice(0,10);
  const resto=p=>p.valor-(p.valorPago||0);
