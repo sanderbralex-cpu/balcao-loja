@@ -142,7 +142,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <button class="acao" data-ia="caixa" style="background:#b3261e"><span class="ic">💸</span><span>Saiu dinheiro<small>gasto, compra de mercadoria ou para casa</small></span></button>
   <button class="acao" data-ia="contas" style="background:#555"><span class="ic">🧾</span><span>Pagar uma conta<small>luz, internet, boleto, DAS</small></span></button>
   <button class="acao" data-ia="fechar" style="background:#0f7c86"><span class="ic">🔒</span><span>Fechar o dia<small>contar o dinheiro da gaveta</small></span></button>
-  <button class="acao" data-ia="config" style="background:#2e7d32"><span class="ic">💾</span><span>Guardar cópia<small>todo sábado</small></span></button>
+  <button class="acao" id="ia-copia" data-ia="config" style="background:#2e7d32"><span class="ic">💾</span><span>Guardar cópia<small>todo sábado</small></span></button>
   <button class="acao" data-ia="vitrine" style="background:#ad1457"><span class="ic">📸</span><span>Mostrar nas redes<small>texto pronto para Instagram e TikTok</small></span></button>
   <button class="acao" data-ia="ajuda" style="background:#37474f"><span class="ic">🆘</span><span>Pedir ajuda ao Alex<small>e mandar o resumo do dia</small></span></button>
  </div></div>
@@ -404,7 +404,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
-  <p class="muted">Versão 1.6 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
+  <p class="muted">Versão 1.6.1 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
  </div>
 </section>
 </main>
@@ -903,7 +903,7 @@ function renderInicio(h){
  const rcp=(D.recepcoes||[]).filter(r=>r.status==="conferindo");if(rcp.length)av.push(`<button class="aviso" data-ir="recepcao">📥 ${rcp.length} nota(s) de fornecedor esperando conferência</button>`);
  if(chg.length)av.push(`<button class="aviso" data-ir="pedidos">📦 ${chg.length} encomenda(s) chegaram e esperam o cliente</button>`);
  if(atr.length)av.push(`<button class="aviso al" data-ir="pedidos">📦 ${atr.length} reserva(s)/encomenda(s) passaram da previsão</button>`);
- if(!D.ultBackup||Date.now()-D.ultBackup>7*864e5)av.push(`<button class="aviso" data-ir="config">💾 Fazer a cópia (backup) da semana</button>`);
+ if(!nuvemEmDia()&&(!D.ultBackup||Date.now()-D.ultBackup>7*864e5))av.push(`<button class="aviso" data-ir="config">💾 Fazer a cópia (backup) da semana</button>`);
  $("#i-avisos").innerHTML=av.join("")||'<div class="aviso ok">Tudo em dia por aqui. Boas vendas!</div>';
  const fr=[...new Set(D.cfg.frentes.concat(D.prods.map(p=>p.frente||"Loja geral")))].filter(Boolean);
  $("#i-balcoes").innerHTML=fr.map(n=>{const i=frInfo(n),d=frenteDados(n,h);const b=[];if(d.baixo.length)b.push(`${d.baixo.length} acabando`);if(d.venc.length)b.push(`${d.venc.length} vencendo`);if(d.docsV.length)b.push(`${d.docsV.length} doc. vencendo`);if(d.res.length)b.push(`${d.res.length} reserva/encomenda`);else if(d.reserv.length)b.push(`${d.reserv.length} reservado(s)`);if(d.orcs.length)b.push(`${d.orcs.length} orçamento(s)`);
@@ -1024,9 +1024,9 @@ function render(){
  $("#b-ult").textContent=D.ultBackup?"Última cópia salva em "+new Date(D.ultBackup).toLocaleString("pt-BR"):"Nenhuma cópia salva ainda.";
  const nv=renderContas(h);
  $("#v-balcoes").innerHTML=D.cfg.frentes.map(n=>{const i=frInfo(n);return `<button data-vfr="${esc(n)}" style="border-color:${i.cor}">${i.ic} ${esc(n)}</button>`}).join("");document.querySelectorAll("[data-vfr]").forEach(b=>b.onclick=()=>{abrirFrente(b.dataset.vfr);setTimeout(()=>$("#f-prods").scrollIntoView({behavior:"smooth",block:"start"}),80)});
- document.body.classList.toggle("simples",modoSimples());$("#modo-btn").textContent=modoSimples()?"🔧 Mais opções (para o Alex)":"🙂 Voltar ao modo balcão (simples)";renderVitrine();renderAjuda();renderMarca();renderForn();if(document.activeElement!==$("#nv-url"))$("#nv-url").value=D.cfg.nuvemUrl||"";if(document.activeElement!==$("#nv-chave"))$("#nv-chave").value=D.cfg.nuvemChave||"";$("#nv-st").textContent=D.cfg.nuvemSt||"Ainda não ligado à planilha.";$("#h-loja").textContent=(D.cfg.loja||"Minha loja").toUpperCase();const hl=$("#h-logo");if(D.cfg.logoIcone){hl.src=D.cfg.logoIcone;hl.style.display=""}else hl.style.display="none";$("#modo-txt").textContent=modoSimples()?"Modo balcão: botões grandes e só o que se usa no dia a dia.":"Modo completo: todas as abas, planilhas e ajustes.";
+ document.body.classList.toggle("simples",modoSimples());$("#modo-btn").textContent=modoSimples()?"🔧 Mais opções (para o Alex)":"🙂 Voltar ao modo balcão (simples)";renderVitrine();renderAjuda();renderMarca();renderForn();$("#ia-copia").style.display=nuvemEmDia()?"none":"";if(document.activeElement!==$("#nv-url"))$("#nv-url").value=D.cfg.nuvemUrl||"";if(document.activeElement!==$("#nv-chave"))$("#nv-chave").value=D.cfg.nuvemChave||"";$("#nv-st").textContent=D.cfg.nuvemSt||"Ainda não ligado à planilha.";$("#h-loja").textContent=(D.cfg.loja||"Minha loja").toUpperCase();const hl=$("#h-logo");if(D.cfg.logoIcone){hl.src=D.cfg.logoIcone;hl.style.display=""}else hl.style.display="none";$("#modo-txt").textContent=modoSimples()?"Modo balcão: botões grandes e só o que se usa no dia a dia.":"Modo completo: todas as abas, planilhas e ajustes.";
  renderInicio(h);renderFrente(h);renderPedidos(h);renderRecepcao(h);
- $("#mei-legenda").textContent=[nv?`⚠ ${nv} conta(s) vencida(s)`:"",D.ultBackup&&(Date.now()-D.ultBackup>7*864e5)?"⚠ faz mais de 7 dias sem backup":""].filter(Boolean).join(" · ");
+ $("#mei-legenda").textContent=[nv?`⚠ ${nv} conta(s) vencida(s)`:"",!nuvemEmDia()&&D.ultBackup&&(Date.now()-D.ultBackup>7*864e5)?"⚠ faz mais de 7 dias sem backup":D.cfg.nuvemUrl&&!nuvemEmDia()?"☁️ planilha sem sincronizar há mais de 2 dias":""].filter(Boolean).join(" · ");
 }
 /* backup */
 function baixar(nome,conteudo,tipo){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([conteudo],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -1095,6 +1095,7 @@ lerArquivo($("#b-fotos"),IMP.fotos=(rows,nome)=>{const ok=rows.filter(r=>/^(vend
 
 /* v1.6: NUVEM (planilha Google da loja via Apps Script) */
 const NV={t:null,ocupado:false};
+function nuvemEmDia(){return !!(D.cfg.nuvemUrl&&D.cfg.nuvemUlt&&Date.now()-D.cfg.nuvemUlt<2*864e5)}
 function tabelasNuvem(){const mn=meiNome,cli=i=>(D.clientes.find(c=>c.id===i)||{}).nome||"",n=x=>x===""||x==null?"":Number(x)||0,sn=b=>b?"sim":"";
  const T=(cab,arr,f)=>({cab,linhas:(arr||[]).map(f)});
  return{
@@ -1112,12 +1113,15 @@ function aplicarLote(l){if(!String(l.csv||"").trim())return false;const rows=ler
 async function sincronizar(manual){const url=(D.cfg.nuvemUrl||"").trim();if(!url||NV.ocupado)return;if(!navigator.onLine){if(manual)toast("Sem internet: o app manda quando a rede voltar");return}
  NV.ocupado=true;const st=t=>{D.cfg.nuvemSt=t;localStorage.setItem(KEY,JSON.stringify(D));const e=$("#nv-st");if(e)e.textContent=t};
  try{const post=async b=>{const r=await fetch(url,{method:"POST",body:JSON.stringify(Object.assign({chave:D.cfg.nuvemChave||""},b))});return r.json()};
-  let r=await post({acao:"enviar",dados:tabelasNuvem(),backup:JSON.stringify(D)});
+  if(!D.cfg.aparelho){D.cfg.aparelho="ap"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);localStorage.setItem(KEY,JSON.stringify(D))}
+  let forcar=false;
+  let r=await post({acao:"enviar",aparelho:D.cfg.aparelho,dados:tabelasNuvem(),backup:JSON.stringify(D)});
+  if(r.ok&&r.aviso==="outro_aparelho"&&manual&&window.confirm("A planilha está recebendo os dados de OUTRO aparelho.\n\nOK = este aparelho passa a ser o principal (a planilha fica com os dados DESTE aparelho).\nCancelar = este aparelho só recebe produtos e preços.")){forcar=true;r=await post({acao:"enviar",aparelho:D.cfg.aparelho,forcar:true,dados:tabelasNuvem(),backup:JSON.stringify(D)})}
   if(!r.ok)throw new Error(r.erro||"recusado");
   const lotes=(r.lotes||[]).filter(l=>!(D.lotesAplicados||[]).includes(l.id));const ok=[];
   for(const l of lotes){if(aplicarLote(l)){ok.push(l.id);(D.lotesAplicados=D.lotesAplicados||[]).push(l.id)}}
-  if(ok.length){localStorage.setItem(KEY,JSON.stringify(D));r=await post({acao:"enviar",aplicados:ok,dados:tabelasNuvem()});render()}
-  D.cfg.nuvemUlt=Date.now();st("☁️ Sincronizado em "+new Date().toLocaleString("pt-BR")+(ok.length?` · ${ok.length} lote(s) recebido(s) da planilha`:""));if(manual)toast("Planilha da loja em dia ✔")}
+  if(ok.length){localStorage.setItem(KEY,JSON.stringify(D));r=await post({acao:"enviar",aparelho:D.cfg.aparelho,aplicados:ok,dados:tabelasNuvem()});render()}
+  D.cfg.nuvemUlt=Date.now();st((r.aviso==="outro_aparelho"?"☁️ Só recebendo (outro aparelho é o principal) · ":"☁️ Sincronizado em ")+new Date().toLocaleString("pt-BR")+(ok.length?` · ${ok.length} lote(s) recebido(s) da planilha`:""));render();if(manual)toast("Planilha da loja em dia ✔")}
  catch(e){st("⚠ Não sincronizou ("+(e.message||e)+"). Tenta de novo sozinho.");if(manual)toast("Não consegui falar com a planilha")}
  finally{NV.ocupado=false}}
 window.agendarNuvem=()=>{if(!D.cfg.nuvemUrl)return;clearTimeout(NV.t);NV.t=setTimeout(()=>sincronizar(false),20000)};
