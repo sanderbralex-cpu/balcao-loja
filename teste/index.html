@@ -126,6 +126,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <button data-s="contas">🧾 Contas da loja</button>
   <button data-s="mes">📊 Resumo do mês</button>
   <button data-s="vitrine">📸 Redes</button>
+  <button data-s="fornecedores">🚚 Fornecedores</button>
   <button data-s="ajuda">🆘 Ajuda do Alex</button>
   <button data-s="config">💾 Cópia e ajustes</button>
 </nav>
@@ -243,6 +244,21 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <button class="big sec" id="vt-postei">✔ Já postei este produto</button>
  </div>
  <div class="card"><h3>Sugestões: tem na prateleira e ainda não foi mostrado</h3><div class="opts" id="vt-sug"></div></div>
+</section>
+<!-- v1.4: FORNECEDORES (modo completo; fora da tela do balcão) -->
+<section id="fornecedores">
+ <div class="card"><h2>🚚 Fornecedores</h2><p class="muted">De quem a loja compra, por frente. Cresce aos poucos: o que não se sabe fica em branco. O nome aparece como sugestão em "Chegou mercadoria" e em "Comprei mercadoria".</p>
+  <input id="fo-busca" placeholder="Procurar por nome, frente ou produto"><div id="fo-lista"></div></div>
+ <div class="card"><h3 id="fo-tit">+ Novo fornecedor</h3>
+  <div class="row"><div><label>Nome</label><input id="fo-nome"></div><div><label>Frentes (separe por vírgula)</label><input id="fo-frentes" placeholder="ex.: Eletro, Náutica"></div></div>
+  <label>O que fornece</label><input id="fo-oque" placeholder="ex.: canoas de alumínio, coletes">
+  <div class="row"><div><label>Cidade / UF</label><input id="fo-cidade" placeholder="Manaus (AM)"></div><div><label>Como chega</label><input id="fo-chega" placeholder="ex.: barco de Manaus, frete por conta da loja"></div></div>
+  <div class="row"><div><label>Telefone / WhatsApp</label><input id="fo-fone" inputmode="tel"></div><div><label>E-mail ou site</label><input id="fo-email"></div></div>
+  <div class="row"><div><label>Pagamento aceito</label><input id="fo-pag" placeholder="Pix, boleto 30 dias..."></div><div><label>Prazo de entrega</label><input id="fo-prazo"></div></div>
+  <label>Observações (condições, pedido mínimo, nota fiscal)</label><input id="fo-obs">
+  <button class="big" id="fo-salvar">Salvar fornecedor</button> <button class="big sec" id="fo-limpar" style="display:none">Cancelar edição</button></div>
+ <div class="card"><h3>Planilha de fornecedores (CSV)</h3><p class="muted">Abra a planilha <b>fornecedores.csv</b> que o Alex manda: fornecedores com o mesmo nome são atualizados.</p>
+  <input type="file" id="fo-csv" accept=".csv,text/csv"> <button class="big sec" id="fo-exp">📄 Baixar planilha de fornecedores</button></div>
 </section>
 <!-- v1.0: AJUDA REMOTA -->
 <section id="ajuda">
@@ -382,7 +398,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
-  <p class="muted">Versão 1.3 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
+  <p class="muted">Versão 1.4 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
  </div>
 </section>
 </main>
@@ -392,12 +408,13 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
 <script>
 "use strict";
 const KEY="microloja_teste";
-const blank=()=>({cfg:{mei1:"MEI 1",mei2:"MEI 2",multa:2,frentes:["Eletro","Náutica","Mercadinho","Beleza","Tatuagem","Moda e bazar","Loja geral"]},prods:[],clientes:[],vendas:[],saidas:[],compras:[],contas:[],docs:[],recepcoes:[],mapForn:{},orcs:[],reservas:[],parcelas:[],caixa:{},ultBackup:null,seq:1});
+const blank=()=>({cfg:{mei1:"MEI 1",mei2:"MEI 2",multa:2,frentes:["Eletro","Náutica","Mercadinho","Beleza","Tatuagem","Moda e bazar","Loja geral"]},prods:[],clientes:[],vendas:[],saidas:[],compras:[],contas:[],docs:[],recepcoes:[],forns:[],mapForn:{},orcs:[],reservas:[],parcelas:[],caixa:{},ultBackup:null,seq:1});
 let D;
 try{D=JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){D=blank()}
 D.cfg.frentes=D.cfg.frentes||["Loja geral","Canoas","Tatuagem"];["Mercadinho","Eletro","Náutica","Beleza","Moda e bazar"].forEach(f=>{if(!D.cfg.frentes.includes(f))D.cfg.frentes.push(f)});D.compras=D.compras||[];D.contas=D.contas||[];D.docs=D.docs||[];D.recepcoes=D.recepcoes||[];D.mapForn=D.mapForn||{};D.orcs=D.orcs||[];D.reservas=D.reservas||[];D.cfg.loja=D.cfg.loja||"Minha loja";D.saidas.forEach(s=>{if(!s.mei)s.mei="mei1"});D.prods.forEach(p=>{if(!p.frente)p.frente="Loja geral"});D.vendas.forEach(v=>{if(!v.frente&&!v.recebimento)v.frente="Loja geral"});
 const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
 const id=()=>String(D.seq++);
+if(!D.forns)D.forns=[];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const brl=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -510,7 +527,8 @@ function abrirZapCom(num,txt){const n=String(num||"").replace(/\D/g,"").replace(
 const VT={tipo:"chegou",pid:null};
 function legenda(p,tipo){const loja=D.cfg.loja||"Minha loja",cid=D.cfg.cidade||"Minha cidade",l=[];
  l.push({chegou:"✨ Chegou na "+loja+"!",oferta:"🔥 Oferta da semana na "+loja+"!",encomenda:"🚤 Sob encomenda: a gente traz de Manaus para você!"}[tipo],"");
- l.push("👉 "+p.nome+(p.marca?" ("+p.marca+")":""));
+ l.push("👉 "+p.nome+(p.marca?" ("+p.marca+")":""));const ex=p.extras||{},det=[p.espec,ex["Voltagem"]&&ex["Voltagem"]!=="Não se aplica"?ex["Voltagem"]:""].filter(Boolean).join(" · ");if(det)l.push("📐 "+det);
+ if(ex["Condição"]==="Mostruário")l.push("🏷️ Peça de mostruário, preço especial");if(ex["Condição"]==="Caixa avariada")l.push("🏷️ Produto novo, caixa avariada, preço especial");if(ex["Garantia"]&&ex["Garantia"]!=="Sem garantia")l.push("🛡️ Garantia: "+ex["Garantia"].toLowerCase());
  if(tipo==="encomenda")l.push("💬 Peça seu orçamento. Reservamos com um sinal e avisamos quando chegar.");
  else{if(p.preco)l.push("💰 "+brl(p.preco)+" à vista");if(p.cred)l.push("💳 Também no crediário da loja (consulte as condições)");if(p.qt>0&&p.qt<=3)l.push("⚠️ Poucas unidades")}
  l.push("","📍 "+loja+" · "+cid+" (PA)");if(D.cfg.fone)l.push("📲 Chame no WhatsApp: "+D.cfg.fone);if(D.cfg.endereco)l.push("🏠 "+D.cfg.endereco);
@@ -805,7 +823,7 @@ lerArquivo($("#rc-csv"),(rows,nome)=>{try{abrirRC(rcDeCSV(rows,nome));toast("Pla
 function renderRecepcao(h){D.recepcoes=D.recepcoes||[];const pend=D.recepcoes.filter(r=>r.status==="conferindo"),lanc=D.recepcoes.filter(r=>r.status==="lançada").slice(-10).reverse();const mm=h.slice(0,7);
  const cm=(D.compras||[]).filter(c=>c.data.startsWith(mm));
  $("#rc-kpis").innerHTML=`<div class="kpi ${pend.length?"aviso":""}"><b>${pend.length}</b><span>Notas esperando conferência</span></div><div class="kpi"><b>${D.recepcoes.filter(r=>r.status==="lançada"&&(r.lancada||"").startsWith(mm)).length}</b><span>Notas lançadas no mês</span></div><div class="kpi"><b>${brl(cm.reduce((a,c)=>a+c.valor,0))}</b><span>Compras do mês</span></div>`;
- $("#lista-forn").innerHTML=[...new Set(D.recepcoes.map(r=>r.forn).concat((D.compras||[]).map(c=>c.forn)).filter(Boolean))].map(f=>`<option value="${esc(f)}">`).join("");
+ $("#lista-forn").innerHTML=[...new Set((D.forns||[]).map(f=>f.nome).concat(D.recepcoes.map(r=>r.forn).concat((D.compras||[]).map(c=>c.forn))).filter(Boolean))].map(f=>`<option value="${esc(f)}">`).join("");
  $("#rc-pend").innerHTML=pend.length?`<table><tr><th>Nº</th><th>Fornecedor · nota</th><th class="num">Itens</th><th></th></tr>${pend.map(r=>`<tr><td>${esc(r.num)}<br><span class="muted">${fdata(r.data)}</span></td><td>${esc(r.forn||"—")} · NF ${esc(r.nf||"s/n")}</td><td class="num">${r.itens.length}</td><td><button class="small big" data-rco="${r.id}">Conferir</button><button class="small big sec" data-rcf="${r.id}">Ficha</button><button class="small big sec" data-rcd="${r.id}">Apagar</button></td></tr>`).join("")}</table>`:'<p class="muted">Nenhuma nota esperando. 👍</p>';
  $("#rc-lanc").innerHTML=lanc.length?`<table><tr><th>Nº</th><th>Fornecedor · nota</th><th class="num">Total</th><th></th></tr>${lanc.map(r=>`<tr><td>${esc(r.num)}<br><span class="muted">${fdata(r.lancada)}</span></td><td>${esc(r.forn)} · NF ${esc(r.nf||"s/n")}<br><span class="muted">${esc(r.itens.map(i=>i.prod).join(", "))}</span></td><td class="num">${brl(r.total)}</td><td><button class="small big sec" data-rcf="${r.id}">Ficha</button></td></tr>`).join("")}</table>`:'<p class="muted">Nada lançado ainda.</p>';
  document.querySelectorAll("[data-rco]").forEach(b=>b.onclick=()=>abrirRC(JSON.parse(JSON.stringify(D.recepcoes.find(x=>x.id===b.dataset.rco)))));
@@ -916,9 +934,10 @@ function renderFrente(h){if(!FRENTE)return;const n=FRENTE,i=frInfo(n),d=frenteDa
 function renderFicha(){const p=D.prods.find(x=>x.id===$("#x-prod").value);const campos=frInfo(FRENTE).campos;
  if(!p){$("#x-campos").innerHTML='<p class="muted">Escolha um produto para ver e preencher a ficha.</p>';return}
  const ex=p.extras||{};const base={"Validade":p.validade,"Registro Anvisa":p.anvisa};
- $("#x-campos").innerHTML=(campos.length?campos:["Observação"]).concat(["NCM"]).map((c,k)=>`<label>${esc(c)}</label><input data-xc="${esc(c)}" value="${esc(ex[c]??base[c]??"")}">`).join("")}
+ const fixo=`<label>Especificação (o que o cliente quer saber: tamanho, potência, capacidade)</label><input id="x-espec" value="${esc(p.espec||"")}">`+[["Voltagem",["","127 V","220 V","Bivolt","Não se aplica"]],["Condição",["Novo","Mostruário","Caixa avariada"]],["Garantia",["","Do fabricante","3 meses da loja","Sem garantia"]]].map(([c,o])=>`<label>${c}</label><select data-xc="${c}">${o.concat(ex[c]&&!o.includes(ex[c])?[ex[c]]:[]).map(v=>`<option${(ex[c]||"")===v?" selected":""}>${esc(v)}</option>`).join("")}</select>`).join("");
+ $("#x-campos").innerHTML=fixo+(campos.length?campos:["Observação"]).filter(c=>!/^(voltagem|condi|garantia)/i.test(c)).concat(["NCM"]).map((c,k)=>`<label>${esc(c)}</label><input data-xc="${esc(c)}" value="${esc(ex[c]??base[c]??"")}">`).join("")}
 $("#x-prod").addEventListener("change",renderFicha);
-$("#x-salvar").onclick=()=>{const p=D.prods.find(x=>x.id===$("#x-prod").value);if(!p)return toast("Escolha o produto");p.extras=p.extras||{};document.querySelectorAll("[data-xc]").forEach(i=>p.extras[i.dataset.xc]=i.value.trim());save();toast("Ficha salva");render()};
+$("#x-salvar").onclick=()=>{const p=D.prods.find(x=>x.id===$("#x-prod").value);if(!p)return toast("Escolha o produto");p.extras=p.extras||{};document.querySelectorAll("[data-xc]").forEach(i=>p.extras[i.dataset.xc]=i.value.trim());if($("#x-espec"))p.espec=$("#x-espec").value.trim();save();toast("Ficha salva");render()};
 $("#d-add").onclick=()=>{const desc=$("#d-desc").value.trim();if(!desc)return toast("Escreva a descrição do documento");
  D.docs.push({id:id(),frente:FRENTE,tipo:$("#d-tipo").value,desc,num:$("#d-num").value.trim(),data:$("#d-data").value||hoje(),val:$("#d-val").value,mei:$("#d-mei").value,onde:$("#d-onde").value.trim()});save();["#d-desc","#d-num","#d-data","#d-val","#d-onde"].forEach(x=>$(x).value="");toast("Guardado na pasta");render()};
 $("#f-busca").addEventListener("input",()=>render());
@@ -999,7 +1018,7 @@ function render(){
  $("#b-ult").textContent=D.ultBackup?"Última cópia salva em "+new Date(D.ultBackup).toLocaleString("pt-BR"):"Nenhuma cópia salva ainda.";
  const nv=renderContas(h);
  $("#v-balcoes").innerHTML=D.cfg.frentes.map(n=>{const i=frInfo(n);return `<button data-vfr="${esc(n)}" style="border-color:${i.cor}">${i.ic} ${esc(n)}</button>`}).join("");document.querySelectorAll("[data-vfr]").forEach(b=>b.onclick=()=>{abrirFrente(b.dataset.vfr);setTimeout(()=>$("#f-prods").scrollIntoView({behavior:"smooth",block:"start"}),80)});
- document.body.classList.toggle("simples",modoSimples());$("#modo-btn").textContent=modoSimples()?"🔧 Mais opções (para o Alex)":"🙂 Voltar ao modo balcão (simples)";renderVitrine();renderAjuda();renderMarca();$("#h-loja").textContent=(D.cfg.loja||"Minha loja").toUpperCase();const hl=$("#h-logo");if(D.cfg.logoIcone){hl.src=D.cfg.logoIcone;hl.style.display=""}else hl.style.display="none";$("#modo-txt").textContent=modoSimples()?"Modo balcão: botões grandes e só o que se usa no dia a dia.":"Modo completo: todas as abas, planilhas e ajustes.";
+ document.body.classList.toggle("simples",modoSimples());$("#modo-btn").textContent=modoSimples()?"🔧 Mais opções (para o Alex)":"🙂 Voltar ao modo balcão (simples)";renderVitrine();renderAjuda();renderMarca();renderForn();$("#h-loja").textContent=(D.cfg.loja||"Minha loja").toUpperCase();const hl=$("#h-logo");if(D.cfg.logoIcone){hl.src=D.cfg.logoIcone;hl.style.display=""}else hl.style.display="none";$("#modo-txt").textContent=modoSimples()?"Modo balcão: botões grandes e só o que se usa no dia a dia.":"Modo completo: todas as abas, planilhas e ajustes.";
  renderInicio(h);renderFrente(h);renderPedidos(h);renderRecepcao(h);
  $("#mei-legenda").textContent=[nv?`⚠ ${nv} conta(s) vencida(s)`:"",D.ultBackup&&(Date.now()-D.ultBackup>7*864e5)?"⚠ faz mais de 7 dias sem backup":""].filter(Boolean).join(" · ");
 }
@@ -1018,7 +1037,7 @@ function lerArquivo(inp,fn){inp.onchange=e=>{const f=e.target.files[0];if(!f)ret
 lerArquivo($("#b-cat"),(rows,nome)=>{const ok=rows.filter(r=>r.produto);if(!ok.length)return toast("A planilha não tem a coluna produto");
  if(!confirm(`Importar ${ok.length} produtos de "${nome}"? Produtos com o mesmo nome serão atualizados.`))return;let novos=0;
  ok.forEach(r=>{let p=D.prods.find(x=>x.nome.toLowerCase()===r.produto.toLowerCase());if(!p){p={id:id(),nome:r.produto,cat:"",frente:"Loja geral",custo:0,preco:0,qt:0,entradas:[]};D.prods.push(p);novos++}
-  if(r.frente)p.frente=r.frente;if(r.categoria)p.cat=r.categoria;["marca","especificacao","unidade","validade","fornecedor"].forEach(k=>{if(r[k])p[k==="especificacao"?"espec":k==="fornecedor"?"forn":k]=r[k]});if(r.registro_anvisa)p.anvisa=r.registro_anvisa;if(r.crediario)p.cred=/^(s|sim|1|x)/i.test(r.crediario.trim());if(r.mei){const m=r.mei.trim().toLowerCase();p.mei=(m==="2"||m==="mei2"||m===D.cfg.mei2.toLowerCase())?"mei2":(m==="1"||m==="mei1"||m===D.cfg.mei1.toLowerCase())?"mei1":p.mei}
+  if(r.frente)p.frente=r.frente;if(r.categoria)p.cat=r.categoria;["marca","especificacao","unidade","validade","fornecedor"].forEach(k=>{if(r[k])p[k==="especificacao"?"espec":k==="fornecedor"?"forn":k]=r[k]});if(r.registro_anvisa)p.anvisa=r.registro_anvisa;[["voltagem","Voltagem"],["condicao","Condição"],["garantia","Garantia"]].forEach(([k,c])=>{if(r[k]){p.extras=p.extras||{};p.extras[c]=r[k]}});if(r.crediario)p.cred=/^(s|sim|1|x)/i.test(r.crediario.trim());if(r.mei){const m=r.mei.trim().toLowerCase();p.mei=(m==="2"||m==="mei2"||m===D.cfg.mei2.toLowerCase())?"mei2":(m==="1"||m==="mei1"||m===D.cfg.mei1.toLowerCase())?"mei1":p.mei}
   const c=numBR(r.custo),pr=numBR(r.preco),q=numBR(r.qtde);if(c!=null)p.custo=c;if(pr!=null)p.preco=pr;if(q!=null)p.qt=q;
   if(p.frente&&!D.cfg.frentes.includes(p.frente))D.cfg.frentes.push(p.frente)});
  save();render();toast(`${ok.length} produtos importados (${novos} novos)`)});
@@ -1028,6 +1047,24 @@ lerArquivo($("#b-cli"),(rows,nome)=>{const ok=rows.filter(r=>r.nome);if(!ok.leng
   if(r.whatsapp)c.zap=r.whatsapp;if(r.endereco)c.end=r.endereco;if(r.referencia)c.ref=r.referencia;if(r.tipo)c.tipo=r.tipo;if(r.observacoes)c.obs=r.observacoes;const l=numBR(r.limite);if(l!=null)c.lim=l;
   ["estudio","frentes","marcas_preferidas","consentimento_grupo"].forEach(k=>{if(r[k])c[k]=r[k]})});
  save();render();toast(`${ok.length} clientes importados (${novos} novos)`)});
+
+/* v1.4: FORNECEDORES */
+let FO_ED=null;const FO_C=[["nome","nome"],["frentes","frentes"],["oque","o_que_fornece"],["cidade","cidade_uf"],["chega","como_chega_frete"],["fone","telefone"],["email","email_site"],["pag","pagamento_aceito"],["prazo","prazo_entrega"],["obs","condicoes_negociadas"]];
+function renderForn(){const q=semAc($("#fo-busca").value);const fs=(D.forns||[]).filter(f=>!q||semAc(FO_C.map(([k])=>f[k]||"").join(" ")).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome));
+ const ult=n=>{const c=(D.compras||[]).concat(D.recepcoes.map(r=>({forn:r.forn,data:r.data}))).filter(c=>c.forn&&semAc(c.forn)===semAc(n)).map(c=>c.data).sort().pop();return c?" · última compra "+fdata(c):""};
+ $("#fo-lista").innerHTML=fs.length?fs.map(f=>`<div style="border-bottom:1px solid #ddd;padding:10px 0;display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b>${esc(f.nome)}</b>${f.frentes?' <span class="tag">'+esc(f.frentes)+'</span>':""}<br><span class="muted">${[f.oque,f.cidade,f.chega].filter(Boolean).map(esc).join(" · ")}${ult(f.nome)}</span>${f.fone||f.email?"<br>📞 "+[f.fone,f.email].filter(Boolean).map(esc).join(" · "):""}</div><button class="small big sec" data-foe="${f.id}">Editar</button></div>`).join(""):'<p class="muted">Nenhum fornecedor ainda. Cadastre aqui ou abra a planilha do Alex.</p>';
+ document.querySelectorAll("[data-foe]").forEach(b=>b.onclick=()=>{const f=D.forns.find(x=>x.id===b.dataset.foe);FO_ED=f.id;FO_C.forEach(([k])=>$("#fo-"+k).value=f[k]||"");$("#fo-tit").textContent="Editar: "+f.nome;$("#fo-limpar").style.display="";$("#fo-nome").scrollIntoView({behavior:"smooth",block:"center"})})}
+function limparForn(){FO_ED=null;FO_C.forEach(([k])=>$("#fo-"+k).value="");$("#fo-tit").textContent="+ Novo fornecedor";$("#fo-limpar").style.display="none"}
+$("#fo-busca").addEventListener("input",renderForn);$("#fo-limpar").onclick=limparForn;
+$("#fo-salvar").onclick=()=>{const nome=$("#fo-nome").value.trim();if(!nome)return toast("Escreva o nome do fornecedor");
+ let f=FO_ED?D.forns.find(x=>x.id===FO_ED):D.forns.find(x=>semAc(x.nome)===semAc(nome));if(!f){f={id:id()};D.forns.push(f)}FO_C.forEach(([k])=>f[k]=$("#fo-"+k).value.trim());save();limparForn();render();toast("Fornecedor salvo")};
+$("#fo-exp").onclick=()=>baixar(`fornecedores-${hoje()}.csv`,csv([FO_C.map(([,c])=>c)].concat((D.forns||[]).map(f=>FO_C.map(([k])=>f[k]||"")))),"text/csv");
+lerArquivo($("#fo-csv"),(rows,nome)=>{const ok=rows.filter(r=>r.nome);if(!ok.length)return toast("A planilha não tem a coluna nome");
+ if(!confirm(`Abrir ${ok.length} fornecedores de "${nome}"? Os de mesmo nome são atualizados.`))return;let novos=0;
+ ok.forEach(r=>{let f=D.forns.find(x=>semAc(x.nome)===semAc(r.nome));if(!f){f={id:id(),nome:r.nome};D.forns.push(f);novos++}
+  FO_C.forEach(([k,c])=>{if(r[c])f[k]=r[c]});const tel=[r.contato_canal,r.telefone].filter(Boolean);if(tel.length&&!r.telefone)f.fone=tel.join(" · ");
+  const obs=[r.condicoes_negociadas,r.pedido_minimo?"pedido mínimo: "+r.pedido_minimo:"",r.emite_nfe?"NF-e: "+r.emite_nfe:"",r.conferir?"conferir: "+r.conferir:""].filter(Boolean).join(" · ");if(obs)f.obs=obs});
+ save();render();toast(`${ok.length} fornecedores (${novos} novos)`)});
 $("#a-salvar").onclick=()=>{["loja","cidade","fone","cnpj1","ie1","cnpj2","ie2","alexzap","remoto","insta","tiktok"].forEach(k=>D.cfg[k]=$("#a-"+k).value.trim());D.cfg.endereco=$("#a-end").value.trim();D.cfg.mei1=$("#a-mei1").value.trim()||"MEI 1";D.cfg.mei2=$("#a-mei2").value.trim()||"MEI 2";D.cfg.multa=Math.min(2,Number($("#a-multa").value)||0);D.cfg.credLim=Math.max(0,Math.min(100,Number($("#a-credlim").value)||35));D.cfg.frentes=$("#a-frentes").value.split(",").map(x=>x.trim()).filter(Boolean);if(!D.cfg.frentes.length)D.cfg.frentes=["Loja geral"];save();$("#v-mei").innerHTML="";render();toast("Ajustes salvos")};
 render();
 </script>
