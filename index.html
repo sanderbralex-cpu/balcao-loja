@@ -340,6 +340,8 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Recuperar uma cópia (substitui os dados atuais)</label><input type="file" id="b-imp" accept=".json">
   <p class="muted" id="b-ult"></p>
  </div>
+<div class="card avancado"><h2>📷 Vendas e compras lidas das fotos</h2><p class="muted">Para o que ficou fora do app: ela fotografa o papel (talão, comprovante de Pix, nota) e manda ao Alex; o Alex põe na pasta do Drive "FOTOS DO DIA"; a leitura do fim do dia gera uma planilha. Abra aqui: o que já estava no app <b>não entra de novo</b> (mesmo dia, mesma forma de pagamento e mesmo valor).</p>
+  <input type="file" id="b-fotos" accept=".csv,text/csv"><div id="b-fotos-res" class="muted"></div></div>
  <div class="card"><h2>Ajustes</h2>
   <label>Nome da loja (aparece no recibo)</label><input id="a-loja">
   <div class="row"><div><label>Marca para o recibo (imagem preto e branco)</label><input type="file" id="a-logo-rec" accept="image/*"><img id="a-logo-rec-v" style="max-width:220px;display:none;margin-top:6px"></div><div><label>Ícone da loja (aparece no topo)</label><input type="file" id="a-logo-ic" accept="image/*"><img id="a-logo-ic-v" style="max-width:60px;display:none;margin-top:6px"></div></div>
@@ -355,7 +357,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
-  <p class="muted">Versão 1.4 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
+  <p class="muted">Versão 1.5 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
  </div>
 </section>
 </main>
@@ -1022,6 +1024,26 @@ lerArquivo($("#fo-csv"),(rows,nome)=>{const ok=rows.filter(r=>r.nome);if(!ok.len
   FO_C.forEach(([k,c])=>{if(r[c])f[k]=r[c]});const tel=[r.contato_canal,r.telefone].filter(Boolean);if(tel.length&&!r.telefone)f.fone=tel.join(" · ");
   const obs=[r.condicoes_negociadas,r.pedido_minimo?"pedido mínimo: "+r.pedido_minimo:"",r.emite_nfe?"NF-e: "+r.emite_nfe:"",r.conferir?"conferir: "+r.conferir:""].filter(Boolean).join(" · ");if(obs)f.obs=obs});
  save();render();toast(`${ok.length} fornecedores (${novos} novos)`)});
+
+/* v1.5: vendas e compras lidas das fotos (pasta FOTOS DO DIA) */
+lerArquivo($("#b-fotos"),(rows,nome)=>{const ok=rows.filter(r=>/^(venda|compra)/i.test(r.tipo||"")&&numBR(r.valor)>0&&toISO(r.data));if(!ok.length)return toast("A planilha não tem linhas de venda ou compra com data e valor");
+ if(!confirm(`Conferir ${ok.length} lançamentos de "${nome}"? O que já estiver no app fica de fora.`))return;
+ const rel={venda:0,compra:0,ja:[],fora:[]};const igual=(a,b)=>Math.abs(Number(a)-Number(b))<0.01;
+ const fmap=x=>{x=semAc(x);return x.startsWith("din")?"dinheiro":x.startsWith("pix")?"pix":x.startsWith("deb")?"debito":x.startsWith("cred")&&!x.startsWith("credia")?"credito":x.startsWith("credia")?"crediario":""};
+ const mmap=x=>{x=semAc(x);return x==="2"||x==="mei2"||x===semAc(D.cfg.mei2)?"mei2":"mei1"};
+ ok.forEach(r=>{const tipo=semAc(r.tipo).startsWith("venda")?"venda":"compra",d=toISO(r.data),val=numBR(r.valor),desc=r.descricao||r.produto||"(sem descrição)",fonte="foto: "+(r.foto||nome);
+  if(tipo==="venda"){const forma=fmap(r.forma);
+   if(!forma||forma==="crediario"){rel.fora.push(`${fdata(d)} ${desc} ${brl(val)}: ${forma==="crediario"?"crediário, lance à mão em Vender":"sem forma de pagamento"}`);return}
+   if(D.vendas.some(v=>!v.recebimento&&v.data===d&&v.forma===forma&&igual(v.valor,val))){rel.ja.push(`${fdata(d)} venda ${brl(val)} (${forma})`);return}
+   const qt=numBR(r.qtde)||1,p=D.prods.find(x=>semAc(x.nome)===semAc(desc));const v={id:id(),data:d,hora:r.hora||"",prod:p?p.nome:desc,qt,valor:val,forma,maq:null,mei:r.mei?mmap(r.mei):(p&&p.mei)||"mei1",frente:r.frente||(p&&p.frente)||"",obs:fonte,fonte:"foto"};
+   if(p){p.qt=(Number(p.qt)||0)-qt;v.custo=(Number(p.custo)||0)*qt}D.vendas.push(v);rel.venda++}
+  else{if((D.compras||[]).some(c=>c.data===d&&igual(c.valor,val))){rel.ja.push(`${fdata(d)} compra ${brl(val)}`);return}
+   const org=semAc(r.origem)==="gaveta"?"gaveta":"banco",fr=r.frente||"Mercadinho",mei=r.mei?mmap(r.mei):"mei1",forn=r.cliente_ou_fornecedor||desc,sid=id();
+   D.saidas.push({id:sid,data:d,hora:r.hora||"",tipo:"merc",desc:forn+(r.descricao&&forn!==r.descricao?" · "+r.descricao:""),valor:val,mei,frente:fr,origem:org,fonte:"foto"});
+   (D.compras=D.compras||[]).push({id:id(),data:d,prod:"Compra (foto): "+desc,frente:fr,mei,qt:1,custo:val,frete:0,valor:val,forn,saida:sid,fonte:"foto"});rel.compra++}});
+ save();render();
+ $("#b-fotos-res").innerHTML=`<b>${rel.venda} venda(s) e ${rel.compra} compra(s) lançadas.</b>`+(rel.ja.length?`<br>Já estavam no app (não lancei de novo): ${rel.ja.map(esc).join("; ")}`:"")+(rel.fora.length?`<br>Ficaram de fora: ${rel.fora.map(esc).join("; ")}`:"");
+ toast(`${rel.venda+rel.compra} lançados · ${rel.ja.length} já estavam`)});
 $("#a-salvar").onclick=()=>{["loja","cidade","fone","cnpj1","ie1","cnpj2","ie2","alexzap","remoto","insta","tiktok"].forEach(k=>D.cfg[k]=$("#a-"+k).value.trim());D.cfg.endereco=$("#a-end").value.trim();D.cfg.mei1=$("#a-mei1").value.trim()||"MEI 1";D.cfg.mei2=$("#a-mei2").value.trim()||"MEI 2";D.cfg.multa=Math.min(2,Number($("#a-multa").value)||0);D.cfg.credLim=Math.max(0,Math.min(100,Number($("#a-credlim").value)||35));D.cfg.frentes=$("#a-frentes").value.split(",").map(x=>x.trim()).filter(Boolean);if(!D.cfg.frentes.length)D.cfg.frentes=["Loja geral"];save();$("#v-mei").innerHTML="";render();toast("Ajustes salvos")};
 render();
 </script>
