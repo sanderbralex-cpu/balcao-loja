@@ -340,6 +340,10 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Recuperar uma cópia (substitui os dados atuais)</label><input type="file" id="b-imp" accept=".json">
   <p class="muted" id="b-ult"></p>
  </div>
+<div class="card avancado"><h2>☁️ Planilha da loja na nuvem</h2><p class="muted">Liga o app à planilha Google da loja. Quando há internet, o app manda tudo para a planilha e recebe preços, produtos, fornecedores, contas e as vendas lidas das fotos que o Alex preparou. Sem internet, guarda e manda depois. Quem usa o balcão não precisa fazer nada.</p>
+  <label>Endereço do script (termina em /exec)</label><input id="nv-url" placeholder="https://script.google.com/macros/s/.../exec">
+  <label>Chave (a mesma escrita no script)</label><input id="nv-chave">
+  <button class="big" id="nv-agora">☁️ Salvar e sincronizar agora</button><p id="nv-st" class="muted"></p></div>
 <div class="card avancado"><h2>📷 Vendas e compras lidas das fotos</h2><p class="muted">Para o que ficou fora do app: ela fotografa o papel (talão, comprovante de Pix, nota) e manda ao Alex; o Alex põe na pasta do Drive "FOTOS DO DIA"; a leitura do fim do dia gera uma planilha. Abra aqui: o que já estava no app <b>não entra de novo</b> (mesmo dia, mesma forma de pagamento e mesmo valor).</p>
   <input type="file" id="b-fotos" accept=".csv,text/csv"><div id="b-fotos-res" class="muted"></div></div>
  <div class="card"><h2>Ajustes</h2>
@@ -357,7 +361,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
-  <p class="muted">Versão 1.5 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
+  <p class="muted">Versão 1.6 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
  </div>
 </section>
 </main>
@@ -371,7 +375,7 @@ const blank=()=>({cfg:{mei1:"MEI 1",mei2:"MEI 2",multa:2,frentes:["Eletro","Náu
 let D;
 try{D=JSON.parse(localStorage.getItem(KEY))||blank()}catch(e){D=blank()}
 D.cfg.frentes=D.cfg.frentes||["Loja geral","Canoas","Tatuagem"];["Mercadinho","Eletro","Náutica","Beleza","Moda e bazar"].forEach(f=>{if(!D.cfg.frentes.includes(f))D.cfg.frentes.push(f)});D.compras=D.compras||[];D.contas=D.contas||[];D.docs=D.docs||[];D.recepcoes=D.recepcoes||[];D.mapForn=D.mapForn||{};D.orcs=D.orcs||[];D.reservas=D.reservas||[];D.cfg.loja=D.cfg.loja||"Minha loja";D.saidas.forEach(s=>{if(!s.mei)s.mei="mei1"});D.prods.forEach(p=>{if(!p.frente)p.frente="Loja geral"});D.vendas.forEach(v=>{if(!v.frente&&!v.recebimento)v.frente="Loja geral"});
-const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(D));if(window.agendarNuvem)agendarNuvem()};
 const id=()=>String(D.seq++);
 if(!D.forns)D.forns=[];
 const $=s=>document.querySelector(s);
@@ -977,7 +981,7 @@ function render(){
  $("#b-ult").textContent=D.ultBackup?"Última cópia salva em "+new Date(D.ultBackup).toLocaleString("pt-BR"):"Nenhuma cópia salva ainda.";
  const nv=renderContas(h);
  $("#v-balcoes").innerHTML=D.cfg.frentes.map(n=>{const i=frInfo(n);return `<button data-vfr="${esc(n)}" style="border-color:${i.cor}">${i.ic} ${esc(n)}</button>`}).join("");document.querySelectorAll("[data-vfr]").forEach(b=>b.onclick=()=>{abrirFrente(b.dataset.vfr);setTimeout(()=>$("#f-prods").scrollIntoView({behavior:"smooth",block:"start"}),80)});
- document.body.classList.toggle("simples",modoSimples());$("#modo-btn").textContent=modoSimples()?"🔧 Mais opções (para o Alex)":"🙂 Voltar ao modo balcão (simples)";renderVitrine();renderAjuda();renderMarca();renderForn();$("#h-loja").textContent=(D.cfg.loja||"Minha loja").toUpperCase();const hl=$("#h-logo");if(D.cfg.logoIcone){hl.src=D.cfg.logoIcone;hl.style.display=""}else hl.style.display="none";$("#modo-txt").textContent=modoSimples()?"Modo balcão: botões grandes e só o que se usa no dia a dia.":"Modo completo: todas as abas, planilhas e ajustes.";
+ document.body.classList.toggle("simples",modoSimples());$("#modo-btn").textContent=modoSimples()?"🔧 Mais opções (para o Alex)":"🙂 Voltar ao modo balcão (simples)";renderVitrine();renderAjuda();renderMarca();renderForn();if(document.activeElement!==$("#nv-url"))$("#nv-url").value=D.cfg.nuvemUrl||"";if(document.activeElement!==$("#nv-chave"))$("#nv-chave").value=D.cfg.nuvemChave||"";$("#nv-st").textContent=D.cfg.nuvemSt||"Ainda não ligado à planilha.";$("#h-loja").textContent=(D.cfg.loja||"Minha loja").toUpperCase();const hl=$("#h-logo");if(D.cfg.logoIcone){hl.src=D.cfg.logoIcone;hl.style.display=""}else hl.style.display="none";$("#modo-txt").textContent=modoSimples()?"Modo balcão: botões grandes e só o que se usa no dia a dia.":"Modo completo: todas as abas, planilhas e ajustes.";
  renderInicio(h);renderFrente(h);renderPedidos(h);renderRecepcao(h);
  $("#mei-legenda").textContent=[nv?`⚠ ${nv} conta(s) vencida(s)`:"",D.ultBackup&&(Date.now()-D.ultBackup>7*864e5)?"⚠ faz mais de 7 dias sem backup":""].filter(Boolean).join(" · ");
 }
@@ -992,15 +996,16 @@ function lerCSV(t){t=t.replace(/^\ufeff/,"");const sep=(t.split("\n")[0].match(/
  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}else if(c==='"')q=true;else if(c===sep){row.push(cur);cur=""}else if(c==="\n"){row.push(cur.replace(/\r$/,""));rows.push(row);row=[];cur=""}else cur+=c}
  if(cur||row.length){row.push(cur.replace(/\r$/,""));rows.push(row)}const h=(rows.shift()||[]).map(x=>x.trim().toLowerCase());return rows.filter(r=>r.some(x=>x.trim())).map(r=>Object.fromEntries(h.map((k,i)=>[k,(r[i]||"").trim()])))}
 const numBR=x=>{x=String(x||"").trim();if(!x)return null;if(x.includes(","))x=x.replace(/\./g,"").replace(",",".");const n=Number(x);return isNaN(n)?null:n};
+const IMP={};
 function lerArquivo(inp,fn){inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{fn(lerCSV(r.result),f.name)}catch(x){toast("Não consegui ler a planilha")}e.target.value=""};r.readAsText(f)}}
-lerArquivo($("#b-cat"),(rows,nome)=>{const ok=rows.filter(r=>r.produto);if(!ok.length)return toast("A planilha não tem a coluna produto");
+lerArquivo($("#b-cat"),IMP.catalogo=(rows,nome)=>{const ok=rows.filter(r=>r.produto);if(!ok.length)return toast("A planilha não tem a coluna produto");
  if(!confirm(`Importar ${ok.length} produtos de "${nome}"? Produtos com o mesmo nome serão atualizados.`))return;let novos=0;
  ok.forEach(r=>{let p=D.prods.find(x=>x.nome.toLowerCase()===r.produto.toLowerCase());if(!p){p={id:id(),nome:r.produto,cat:"",frente:"Loja geral",custo:0,preco:0,qt:0,entradas:[]};D.prods.push(p);novos++}
   if(r.frente)p.frente=r.frente;if(r.categoria)p.cat=r.categoria;["marca","especificacao","unidade","validade","fornecedor"].forEach(k=>{if(r[k])p[k==="especificacao"?"espec":k==="fornecedor"?"forn":k]=r[k]});if(r.registro_anvisa)p.anvisa=r.registro_anvisa;[["voltagem","Voltagem"],["condicao","Condição"],["garantia","Garantia"]].forEach(([k,c])=>{if(r[k]){p.extras=p.extras||{};p.extras[c]=r[k]}});if(r.crediario)p.cred=/^(s|sim|1|x)/i.test(r.crediario.trim());if(r.mei){const m=r.mei.trim().toLowerCase();p.mei=(m==="2"||m==="mei2"||m===D.cfg.mei2.toLowerCase())?"mei2":(m==="1"||m==="mei1"||m===D.cfg.mei1.toLowerCase())?"mei1":p.mei}
   const c=numBR(r.custo),pr=numBR(r.preco),q=numBR(r.qtde);if(c!=null)p.custo=c;if(pr!=null)p.preco=pr;if(q!=null)p.qt=q;
   if(p.frente&&!D.cfg.frentes.includes(p.frente))D.cfg.frentes.push(p.frente)});
  save();render();toast(`${ok.length} produtos importados (${novos} novos)`)});
-lerArquivo($("#b-cli"),(rows,nome)=>{const ok=rows.filter(r=>r.nome);if(!ok.length)return toast("A planilha não tem a coluna nome");
+lerArquivo($("#b-cli"),IMP.clientes=(rows,nome)=>{const ok=rows.filter(r=>r.nome);if(!ok.length)return toast("A planilha não tem a coluna nome");
  if(!confirm(`Importar ${ok.length} clientes de "${nome}"? Clientes com o mesmo nome serão atualizados.`))return;let novos=0;
  ok.forEach(r=>{let c=D.clientes.find(x=>x.nome.toLowerCase()===r.nome.toLowerCase());if(!c){c={id:id(),nome:r.nome,zap:"",end:"",ref:"",lim:0};D.clientes.push(c);novos++}
   if(r.whatsapp)c.zap=r.whatsapp;if(r.endereco)c.end=r.endereco;if(r.referencia)c.ref=r.referencia;if(r.tipo)c.tipo=r.tipo;if(r.observacoes)c.obs=r.observacoes;const l=numBR(r.limite);if(l!=null)c.lim=l;
@@ -1018,7 +1023,7 @@ $("#fo-busca").addEventListener("input",renderForn);$("#fo-limpar").onclick=limp
 $("#fo-salvar").onclick=()=>{const nome=$("#fo-nome").value.trim();if(!nome)return toast("Escreva o nome do fornecedor");
  let f=FO_ED?D.forns.find(x=>x.id===FO_ED):D.forns.find(x=>semAc(x.nome)===semAc(nome));if(!f){f={id:id()};D.forns.push(f)}FO_C.forEach(([k])=>f[k]=$("#fo-"+k).value.trim());save();limparForn();render();toast("Fornecedor salvo")};
 $("#fo-exp").onclick=()=>baixar(`fornecedores-${hoje()}.csv`,csv([FO_C.map(([,c])=>c)].concat((D.forns||[]).map(f=>FO_C.map(([k])=>f[k]||"")))),"text/csv");
-lerArquivo($("#fo-csv"),(rows,nome)=>{const ok=rows.filter(r=>r.nome);if(!ok.length)return toast("A planilha não tem a coluna nome");
+lerArquivo($("#fo-csv"),IMP.fornecedores=(rows,nome)=>{const ok=rows.filter(r=>r.nome);if(!ok.length)return toast("A planilha não tem a coluna nome");
  if(!confirm(`Abrir ${ok.length} fornecedores de "${nome}"? Os de mesmo nome são atualizados.`))return;let novos=0;
  ok.forEach(r=>{let f=D.forns.find(x=>semAc(x.nome)===semAc(r.nome));if(!f){f={id:id(),nome:r.nome};D.forns.push(f);novos++}
   FO_C.forEach(([k,c])=>{if(r[c])f[k]=r[c]});const tel=[r.contato_canal,r.telefone].filter(Boolean);if(tel.length&&!r.telefone)f.fone=tel.join(" · ");
@@ -1026,7 +1031,7 @@ lerArquivo($("#fo-csv"),(rows,nome)=>{const ok=rows.filter(r=>r.nome);if(!ok.len
  save();render();toast(`${ok.length} fornecedores (${novos} novos)`)});
 
 /* v1.5: vendas e compras lidas das fotos (pasta FOTOS DO DIA) */
-lerArquivo($("#b-fotos"),(rows,nome)=>{const ok=rows.filter(r=>/^(venda|compra)/i.test(r.tipo||"")&&numBR(r.valor)>0&&toISO(r.data));if(!ok.length)return toast("A planilha não tem linhas de venda ou compra com data e valor");
+lerArquivo($("#b-fotos"),IMP.fotos=(rows,nome)=>{const ok=rows.filter(r=>/^(venda|compra)/i.test(r.tipo||"")&&numBR(r.valor)>0&&toISO(r.data));if(!ok.length)return toast("A planilha não tem linhas de venda ou compra com data e valor");
  if(!confirm(`Conferir ${ok.length} lançamentos de "${nome}"? O que já estiver no app fica de fora.`))return;
  const rel={venda:0,compra:0,ja:[],fora:[]};const igual=(a,b)=>Math.abs(Number(a)-Number(b))<0.01;
  const fmap=x=>{x=semAc(x);return x.startsWith("din")?"dinheiro":x.startsWith("pix")?"pix":x.startsWith("deb")?"debito":x.startsWith("cred")&&!x.startsWith("credia")?"credito":x.startsWith("credia")?"crediario":""};
@@ -1044,6 +1049,37 @@ lerArquivo($("#b-fotos"),(rows,nome)=>{const ok=rows.filter(r=>/^(venda|compra)/
  save();render();
  $("#b-fotos-res").innerHTML=`<b>${rel.venda} venda(s) e ${rel.compra} compra(s) lançadas.</b>`+(rel.ja.length?`<br>Já estavam no app (não lancei de novo): ${rel.ja.map(esc).join("; ")}`:"")+(rel.fora.length?`<br>Ficaram de fora: ${rel.fora.map(esc).join("; ")}`:"");
  toast(`${rel.venda+rel.compra} lançados · ${rel.ja.length} já estavam`)});
+
+/* v1.6: NUVEM (planilha Google da loja via Apps Script) */
+const NV={t:null,ocupado:false};
+function tabelasNuvem(){const mn=meiNome,cli=i=>(D.clientes.find(c=>c.id===i)||{}).nome||"",n=x=>x===""||x==null?"":Number(x)||0,sn=b=>b?"sim":"";
+ const T=(cab,arr,f)=>({cab,linhas:(arr||[]).map(f)});
+ return{
+ vendas:T(["id","data","hora","produto","qtde","valor","forma","maquina","mei","frente","cliente","recebimento_crediario","pago_antes","custo","obs","fonte"],D.vendas,v=>[v.id,v.data,v.hora||"",v.prod||"",n(v.qt),n(v.valor),v.forma||"",v.maq||"",mn(v.mei),v.frente||"",cli(v.cli),sn(v.recebimento),n(v.pagoAntes),n(v.custo),v.obs||"",v.fonte||""]),
+ saidas:T(["id","data","hora","tipo","descricao","valor","mei","frente","origem","fonte"],D.saidas,x=>[x.id,x.data,x.hora||"",x.tipo||"",x.desc||"",n(x.valor),mn(x.mei),x.frente||"",x.origem||"",x.fonte||""]),
+ compras:T(["id","data","produto","frente","mei","qtde","custo","frete","valor","fornecedor","fonte"],D.compras,c=>[c.id,c.data,c.prod||"",c.frente||"",mn(c.mei),n(c.qt),n(c.custo),n(c.frete),n(c.valor),c.forn||"",c.fonte||""]),
+ contas:T(["id","tipo","descricao","mei","frente","valor","vencimento","parcela","pago_em","valor_pago","origem"],D.contas,c=>[c.id,c.tipo||"",c.desc||"",mn(c.mei),c.frente||"",n(c.valor),c.venc||"",c.de?c.n+"/"+c.de:"",c.pago||"",n(c.valorPago),c.origem||""]),
+ parcelas:T(["id","venda","cliente","parcela","vencimento","valor","pago_em","valor_pago"],D.parcelas,p=>[p.id,p.venda,cli(p.cli),p.n+"/"+p.de,p.venc||"",n(p.valor),p.pago||"",n(p.valorPago)]),
+ clientes:T(["id","nome","whatsapp","endereco","referencia","limite"],D.clientes,c=>[c.id,c.nome,c.zap||"",c.end||"",c.ref||"",n(c.lim)]),
+ produtos:T(["frente","categoria","produto","marca","especificacao","unidade","custo","preco","qtde","fornecedor","crediario","mei","voltagem","condicao","garantia","outros_campos"],D.prods,p=>{const ex=p.extras||{};return[p.frente||"",p.cat||"",p.nome,p.marca||"",p.espec||"",p.unidade||"",n(p.custo),n(p.preco),n(p.qt),p.forn||"",sn(p.cred),p.mei?mn(p.mei):"",ex["Voltagem"]||"",ex["Condição"]||"",ex["Garantia"]||"",Object.entries(ex).filter(([k,v])=>v&&!["Voltagem","Condição","Garantia"].includes(k)).map(([k,v])=>k+": "+v).join(" | ")]}),
+ fornecedores:T(FO_C.map(([,c])=>c),D.forns,f=>FO_C.map(([k])=>f[k]||"")),
+ caixa:T(["data","abertura","contado"],Object.entries(D.caixa||{}).sort(),([d,c])=>[d,n(c.abre),c.conta==null?"":n(c.conta)])}}
+function aplicarLote(l){if(!String(l.csv||"").trim())return false;const rows=lerCSV(l.csv||"");const c0=window.confirm;window.confirm=()=>true;
+ try{if(l.tipo==="contas")importarContasCSV(l.csv||"");else if(IMP[l.tipo])IMP[l.tipo](rows,"planilha da loja: "+(l.descricao||l.id));else return false;return true}catch(e){return false}finally{window.confirm=c0}}
+async function sincronizar(manual){const url=(D.cfg.nuvemUrl||"").trim();if(!url||NV.ocupado)return;if(!navigator.onLine){if(manual)toast("Sem internet: o app manda quando a rede voltar");return}
+ NV.ocupado=true;const st=t=>{D.cfg.nuvemSt=t;localStorage.setItem(KEY,JSON.stringify(D));const e=$("#nv-st");if(e)e.textContent=t};
+ try{const post=async b=>{const r=await fetch(url,{method:"POST",body:JSON.stringify(Object.assign({chave:D.cfg.nuvemChave||""},b))});return r.json()};
+  let r=await post({acao:"enviar",dados:tabelasNuvem(),backup:JSON.stringify(D)});
+  if(!r.ok)throw new Error(r.erro||"recusado");
+  const lotes=(r.lotes||[]).filter(l=>!(D.lotesAplicados||[]).includes(l.id));const ok=[];
+  for(const l of lotes){if(aplicarLote(l)){ok.push(l.id);(D.lotesAplicados=D.lotesAplicados||[]).push(l.id)}}
+  if(ok.length){localStorage.setItem(KEY,JSON.stringify(D));r=await post({acao:"enviar",aplicados:ok,dados:tabelasNuvem()});render()}
+  D.cfg.nuvemUlt=Date.now();st("☁️ Sincronizado em "+new Date().toLocaleString("pt-BR")+(ok.length?` · ${ok.length} lote(s) recebido(s) da planilha`:""));if(manual)toast("Planilha da loja em dia ✔")}
+ catch(e){st("⚠ Não sincronizou ("+(e.message||e)+"). Tenta de novo sozinho.");if(manual)toast("Não consegui falar com a planilha")}
+ finally{NV.ocupado=false}}
+window.agendarNuvem=()=>{if(!D.cfg.nuvemUrl)return;clearTimeout(NV.t);NV.t=setTimeout(()=>sincronizar(false),20000)};
+window.addEventListener("online",()=>sincronizar(false));setInterval(()=>sincronizar(false),5*60000);setTimeout(()=>sincronizar(false),3000);
+$("#nv-agora").onclick=()=>{D.cfg.nuvemUrl=$("#nv-url").value.trim();D.cfg.nuvemChave=$("#nv-chave").value.trim();localStorage.setItem(KEY,JSON.stringify(D));sincronizar(true)};
 $("#a-salvar").onclick=()=>{["loja","cidade","fone","cnpj1","ie1","cnpj2","ie2","alexzap","remoto","insta","tiktok"].forEach(k=>D.cfg[k]=$("#a-"+k).value.trim());D.cfg.endereco=$("#a-end").value.trim();D.cfg.mei1=$("#a-mei1").value.trim()||"MEI 1";D.cfg.mei2=$("#a-mei2").value.trim()||"MEI 2";D.cfg.multa=Math.min(2,Number($("#a-multa").value)||0);D.cfg.credLim=Math.max(0,Math.min(100,Number($("#a-credlim").value)||35));D.cfg.frentes=$("#a-frentes").value.split(",").map(x=>x.trim()).filter(Boolean);if(!D.cfg.frentes.length)D.cfg.frentes=["Loja geral"];save();$("#v-mei").innerHTML="";render();toast("Ajustes salvos")};
 render();
 </script>
