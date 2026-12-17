@@ -71,6 +71,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
 </style>
 </head>
 <body>
+<div id="scan" style="display:none;position:fixed;inset:0;background:#000;z-index:9999;text-align:center"><video id="scan-v" playsinline muted style="width:100%;height:75vh;object-fit:cover"></video><p style="color:#fff;font-size:20px;margin:8px">Aponte a câmera para o código de barras</p><button class="big" id="scan-x" type="button">Fechar</button></div>
 <header><h1><img id="h-logo" alt="" style="display:none"><span id="h-loja">MINHA LOJA</span></h1><button id="h-inicio">🏠 Início</button><span id="mei-legenda" class="muted" style="color:#dfe"></span><span class="hoje" id="hoje"></span></header>
 <nav id="nav">
   <button data-s="inicio" class="on">🏠 Início</button>
@@ -134,7 +135,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Mais fácil: escolha o balcão e toque no produto</label><div class="opts" id="v-balcoes"></div>
   <label>Ou escreva aqui:</label>
   <label>O que o cliente está levando? (comece a escrever o nome)</label>
-  <input id="v-prod" list="lista-prod" autocomplete="off">
+  <input id="v-prod" list="lista-prod" autocomplete="off"><button class="big sec" id="v-scan" type="button">📷 Ler código de barras</button>
   <datalist id="lista-prod"></datalist>
   <div class="row">
    <div><label>Quantidade</label><input id="v-qt" type="number" min="1" value="1" inputmode="numeric"></div>
@@ -289,6 +290,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
  <div class="card"><h2>Estoque</h2><div class="kpis" id="e-kpis"></div></div>
  <div class="card"><h3>Entrada rápida (sem nota) / novo produto</h3><p class="muted">Mercadoria com nota de fornecedor: use a aba 📥 Recepção, que guarda a nota, confere e cria o boleto.</p>
   <div class="row"><div><label>Produto</label><input id="e-nome" list="lista-prod"></div><div><label>Frente / nicho</label><input id="e-frente" list="lista-frentes" placeholder="Loja geral"></div><div><label>Categoria</label><input id="e-cat" list="lista-cat"><datalist id="lista-cat"></datalist></div></div>
+  <div class="row"><div><label>Código de barras (opcional)</label><input id="e-ean" inputmode="numeric" autocomplete="off"></div><div><label>&nbsp;</label><button class="big sec" id="e-scan" type="button">📷 Ler código</button></div></div>
   <div class="row"><div><label>Quantidade que chegou</label><input id="e-qt" type="number" inputmode="numeric"></div><div><label>Custo unitário R$</label><input id="e-custo" type="number" step="0.01"></div><div><label>Preço de venda R$</label><input id="e-preco" type="number" step="0.01"></div></div>
   <label>Quem pagou esta compra? (MEI)</label><div class="opts" id="e-mei"></div>
   <div class="row"><div><label>MEI que vende este produto (padrão)</label><select id="e-meip"><option value="">— escolher na hora</option><option value="mei1">MEI 1</option><option value="mei2">MEI 2</option></select></div></div>
@@ -362,6 +364,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Multa por atraso no crediário (% , máximo 2)</label><input id="a-multa" type="number" step="0.1" max="2">
   <h3>Regras do crediário (v1.7)</h3><div class="row"><div><label>Só para clientes convidados?</label><select id="a-credconv"><option value="1">Sim, só os da lista</option><option value="0">Não, qualquer cliente</option></select></div><div><label>Entrada mínima (%)</label><input id="a-credent" type="number" min="0" max="100"></div><div><label>Máximo de parcelas</label><input id="a-credmax" type="number" min="1" max="12"></div></div>
   <div class="row"><div><label>Acréscimo do preço a prazo (%; 0 = mesmo preço)</label><input id="a-credacr" type="number" min="0" step="0.5"></div><div><label>Limite padrão por cliente (R$)</label><input id="a-credlimcli" type="number" min="0" step="50"></div></div>
+  <h3>Crediário por balcão (v1.8)</h3><p class="muted">Cada balcão pode ter sua regra. Os balcões que não estão na tabela usam as regras gerais acima. Acréscimo: % ao mês sobre o que falta pagar.</p><div id="a-credfr" style="overflow-x:auto"></div>
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
@@ -406,24 +409,27 @@ $("#v-prod").addEventListener("change",()=>{const p=D.prods.find(p=>p.nome.toLow
 $("#v-qt").addEventListener("change",()=>$("#v-prod").dispatchEvent(new Event("change")));
 let pend=null;
 function avisoCred(t){$("#v-conf").innerHTML=`<b>⛔ Crediário não liberado.</b><br>${esc(t)}<div class="row"><button class="big sec" id="v-fc2">Entendi</button></div>`;$("#v-conf").style.display="block";$("#v-fc2").onclick=()=>$("#v-conf").style.display="none";$("#v-conf").scrollIntoView({behavior:"smooth",block:"center"})}
-function preencherCred(){if(optVal("#v-forma")!=="crediario")return;const RC=regrasCred(),val=Number($("#v-val").value)||0;$("#v-np").max=RC.max;if(Number($("#v-np").value)>RC.max)$("#v-np").value=RC.max;if(val){$("#v-ent").value=(Math.ceil(val*RC.ent)/100).toFixed(2);$("#v-tp").value=RC.acr?(Math.round(val*(1+RC.acr/100)*100)/100).toFixed(2):""}$("#v-regras").textContent=`Regras: ${RC.conv?"só clientes da lista · ":""}entrada mínima ${RC.ent}% · até ${RC.max} vezes${RC.acr?" · preço a prazo +"+RC.acr+"%":" · mesmo preço"} · sem parcela atrasada`}
+function recalcTp(){if(optVal("#v-forma")!=="crediario")return;const RC=regrasCred(frenteVenda()),val=Number($("#v-val").value)||0,ent=Number($("#v-ent").value)||0,np=Math.max(1,Number($("#v-np").value)||1);if(!val)return;const tp=totalPrazo(RC,val,ent,np);$("#v-tp").value=tp!==val?tp.toFixed(2):""}
+function preencherCred(){if(optVal("#v-forma")!=="crediario")return;const fr=frenteVenda(),RC=regrasCred(fr),val=Number($("#v-val").value)||0;$("#v-np").max=RC.max;if(RC.tipo==="fiado"||Number($("#v-np").value)>RC.max)$("#v-np").value=RC.max;if(val)$("#v-ent").value=(Math.ceil(val*RC.ent)/100).toFixed(2);recalcTp();
+ $("#v-regras").innerHTML=`<b>Regras (${esc(RC.frente||"geral")}):</b> `+(RC.tipo==="fiado"?`fiado do mês, sem acréscimo, paga tudo no mês seguinte`:`${RC.conv?"só clientes da lista · ":""}entrada mínima ${RC.ent}% · até ${RC.max} vezes${RC.acrMes?" · acréscimo "+RC.acrMes+"% ao mês sobre o que falta":RC.acr?" · preço a prazo +"+RC.acr+"%":" · mesmo preço"}`)+" · sem parcela atrasada"}
+$("#v-np").addEventListener("change",recalcTp);$("#v-ent").addEventListener("change",recalcTp);$("#v-prod").addEventListener("change",preencherCred);$("#v-frente").addEventListener("change",preencherCred);
 $("#v-rever").onclick=()=>{
  const prod=$("#v-prod").value.trim(),qt=Number($("#v-qt").value)||1,val=Number($("#v-val").value),forma=optVal("#v-forma"),mei=optVal("#v-mei");
  if(!prod)return toast("Escreva o produto");if(!(val>0))return toast("Escreva o valor");if(!forma)return toast("Escolha como pagou");if(!mei)return toast("Escolha o MEI");
  const maq=(forma==="debito"||forma==="credito")?optVal("#v-maq"):null;if((forma==="debito"||forma==="credito")&&!maq)return toast("Escolha a maquininha");
  let cred=null;
  if(forma==="crediario"){const cli=$("#v-cli").value.trim();if(!cli)return toast("Escreva o cliente");const ent=Number($("#v-ent").value)||0,np=Math.max(1,Number($("#v-np").value)||1),tp=Number($("#v-tp").value)||val,venc=$("#v-venc").value||addMes(hoje(),1);
-  if(!podeCrediario([prod]))return;const RC=regrasCred(),c=D.clientes.find(x=>x.nome.toLowerCase()===cli.toLowerCase());
+  if(!podeCrediario([prod]))return;const RC=regrasCred(frenteVenda()),c=D.clientes.find(x=>x.nome.toLowerCase()===cli.toLowerCase());
   if(RC.conv&&!(c&&c.convidado))return avisoCred(`${cli} ainda não está na lista do crediário. Por enquanto, só clientes convidados. Venda à vista ou fale com o Alex.`);
   const abc=c?D.parcelas.filter(p=>p.cli===c.id&&!p.pago):[];if(abc.some(p=>p.venc<hoje()))return avisoCred(`${cli} tem parcela atrasada. Receba a parcela antes de vender de novo no crediário.`);
   if(ent+0.005<val*RC.ent/100)return avisoCred(`A entrada mínima é ${RC.ent}%: ${brl(Math.ceil(val*RC.ent)/100)}.`);
-  if(np>RC.max)return avisoCred(`O máximo é ${RC.max} parcelas.`);
+  if(np>RC.max)return avisoCred(RC.tipo==="fiado"?`No ${RC.frente} o crediário é fiado do mês: 1 pagamento só.`:`O máximo é ${RC.max} parcelas.`);
   const lim=(c&&c.lim)||RC.limCli,deve=abc.reduce((a,p)=>a+p.valor-(p.valorPago||0),0);if(lim&&deve+(tp-ent)>lim+0.005)return avisoCred(`Passa do limite de ${cli}: ${brl(lim)}. Já deve ${brl(deve)}; nesta compra ficariam ${brl(tp-ent)}. Peça uma entrada maior ou fale com o Alex.`);
   const vp=Math.round((tp-ent)/np*100)/100;cred={cli,ent,np,tp,venc,vp}}
  const pr0=D.prods.find(x=>x.nome.toLowerCase()===prod.toLowerCase());const frente=$("#v-frente").value.trim()||(pr0&&pr0.frente)||"Loja geral";
  pend={prod,qt,val,forma,maq,mei,cred,frente,obs:$("#v-obs").value.trim()};
  let t=`<b>Confere?</b><br>${qt} × ${esc(prod)} — <b>${brl(val)}</b><br>Pagamento: <b>${esc(forma)}</b>${maq?" ("+esc(maq)+")":""} · ${esc(meiNome(mei))} · frente: <b>${esc(frente)}</b>`;
- if(cred)t+=`<br>Crediário de <b>${esc(cred.cli)}</b>: entrada ${brl(cred.ent)} + ${cred.np} × ${brl(cred.vp)} (total a prazo ${brl(cred.tp)}), 1º vencimento ${fdata(cred.venc)}`;
+ if(cred)t+=`<br>Crediário de <b>${esc(cred.cli)}</b> (à vista ${brl(val)}): entrada ${brl(cred.ent)} + ${cred.np} × ${brl(cred.vp)} (total a prazo ${brl(cred.tp)}), 1º vencimento ${fdata(cred.venc)}`;
  t+=`<div class="row"><button class="big" id="v-ok">✔ Sim, registrar</button><button class="big sec" id="v-nao">Corrigir</button></div>`;
  $("#v-conf").innerHTML=t;$("#v-conf").style.display="block";
  $("#v-ok").onclick=confirmarVenda;$("#v-nao").onclick=()=>{$("#v-conf").style.display="none";pend=null};
@@ -431,7 +437,7 @@ $("#v-rever").onclick=()=>{
 function confirmarVenda(){
  const p=pend;if(!p)return;const vid=id(),agora=new Date();
  const v={id:vid,data:hoje(),hora:agora.toTimeString().slice(0,5),prod:p.prod,qt:p.qt,valor:p.val,forma:p.forma,maq:p.maq,mei:p.mei,frente:p.frente,obs:p.obs};
- const prod=D.prods.find(x=>x.nome.toLowerCase()===p.prod.toLowerCase());if(prod){prod.qt=(Number(prod.qt)||0)-p.qt;v.custo=(Number(prod.custo)||0)*p.qt}
+ const prod=D.prods.find(x=>x.nome.toLowerCase()===p.prod.toLowerCase());if(prod){prod.qt=(Number(prod.qt)||0)-p.qt;v.custo=(Number(prod.custo)||0)*p.qt;if(eanPend&&!prod.ean&&!prodPorCodigo(eanPend))prod.ean=eanPend}eanPend="";
  if(p.cred){let c=D.clientes.find(c=>c.nome.toLowerCase()===p.cred.cli.toLowerCase());if(!c){c={id:id(),nome:p.cred.cli,zap:"",end:"",ref:"",lim:0};D.clientes.push(c)}
   v.cli=c.id;v.entrada=p.cred.ent;v.totalPrazo=p.cred.tp;
   for(let i=0;i<p.cred.np;i++)D.parcelas.push({id:id(),venda:vid,cli:c.id,n:i+1,de:p.cred.np,venc:addMes(p.cred.venc,i),valor:p.cred.vp,pago:null,valorPago:0})}
@@ -484,11 +490,11 @@ $("#e-add").onclick=()=>{const nome=$("#e-nome").value.trim(),qt=Number($("#e-qt
  if(qt>0&&!optVal("#e-mei"))return toast("Escolha qual MEI pagou a compra");
  if(!confirm(`${p?"Entrada":"Novo produto"}: ${qt} × ${nome}${custo?" · custo "+brl(custo):""}${preco?" · venda "+brl(preco):""}. Confirma?`))return;
  if(!p){p={id:id(),nome,cat:"",frente:"Loja geral",custo:0,preco:0,qt:0,entradas:[]};D.prods.push(p)}if($("#e-frente").value.trim())p.frente=$("#e-frente").value.trim();
- p.qt=(Number(p.qt)||0)+qt;if(custo!=="")p.custo=Number(custo);if(preco!=="")p.preco=Number(preco);if($("#e-cat").value.trim())p.cat=$("#e-cat").value.trim();
+ p.qt=(Number(p.qt)||0)+qt;if(custo!=="")p.custo=Number(custo);if(preco!=="")p.preco=Number(preco);if($("#e-cat").value.trim())p.cat=$("#e-cat").value.trim();const ean0=$("#e-ean").value.trim();if(ean0)p.ean=ean0;
  if($("#e-meip").value)p.mei=$("#e-meip").value;const emei=optVal("#e-mei"),cu=Number(custo)||p.custo||0,fr=Number($("#e-frete").value)||0;
  (p.entradas=p.entradas||[]).push({data:hoje(),qt,custo:cu,forn:$("#e-forn").value.trim(),frete:fr,mei:emei});
  if(qt>0&&(cu>0||fr>0))D.compras.push({id:id(),data:hoje(),prod:p.nome,frente:p.frente||"Loja geral",mei:emei||p.mei||"mei1",qt,custo:cu,frete:fr,valor:Math.round((qt*cu+fr)*100)/100,forn:$("#e-forn").value.trim()});
- save();["#e-nome","#e-frente","#e-cat","#e-qt","#e-custo","#e-preco","#e-forn","#e-frete","#e-meip"].forEach(s=>$(s).value="");document.querySelectorAll("#e-mei button").forEach(b=>b.classList.remove("on"));toast("Estoque atualizado ✔");render()};
+ save();["#e-ean","#e-nome","#e-frente","#e-cat","#e-qt","#e-custo","#e-preco","#e-forn","#e-frete","#e-meip"].forEach(s=>$(s).value="");document.querySelectorAll("#e-mei button").forEach(b=>b.classList.remove("on"));toast("Estoque atualizado ✔");render()};
 $("#e-busca").addEventListener("input",render);
 function ajustarProduto(pid){const p=D.prods.find(x=>x.id===pid);const q=prompt(`Contagem: quantas unidades de "${p.nome}" existem de verdade na loja?`,p.qt);if(q===null)return;const n=Number(q);if(isNaN(n))return;
  const pr=prompt("Preço de venda R$",p.preco);if(pr!==null&&pr!=="")p.preco=Number(String(pr).replace(",","."));(p.contagens=p.contagens||[]).push({data:hoje(),antes:p.qt,contado:n});p.qt=n;save();render();toast("Contagem salva")}
@@ -528,7 +534,7 @@ function textoResumo(){const r=window.RESUMO||{};const dd=(r.data||hoje()).split
  const av=[...document.querySelectorAll("#i-avisos > *")].map(x=>x.textContent.trim()).filter(Boolean);if(av.length)l.push("","Avisos:",...av.map(a=>"• "+a));
  l.push("","(app da loja v1.0)");return l.join("\n")}
 function guiaCred(){const R=regrasCred(),m=D.cfg.multa||0;return `<h3>Quem pode</h3><p>${R.conv?"Só os clientes com ⭐ na lista. Se a pessoa não tem ⭐, venda à vista e avise o Alex: ele decide se convida.":"Qualquer cliente cadastrado, dentro do limite."} Quem tem parcela atrasada só compra de novo depois de pagar.</p>
-<h3>As regras</h3><ul><li>Entrada de pelo menos <b>${R.ent}%</b>, paga na hora.</li><li>O resto em até <b>${R.max} vezes</b>, uma por mês.</li><li>${R.acr?"Preço a prazo: <b>"+R.acr+"% a mais</b> que o à vista. Diga ao cliente o total antes de fechar.":"<b>Mesmo preço</b> do à vista."}</li><li>Cada cliente tem um <b>limite</b> (o padrão é ${brl(R.limCli)}). O app avisa se passar.</li><li>Só produtos com 💳 entram no crediário.</li>${m?`<li>Atraso: multa de ${m}% (a lei não deixa passar de 2%).</li>`:""}</ul>
+<h3>Cada balcão tem seu crediário</h3><ul>${Object.entries(credFr()).map(([k,r])=>textoRegra(k,r)).join("")}</ul><h3>Nos outros balcões</h3><ul><li>Entrada de pelo menos <b>${R.ent}%</b>, paga na hora.</li><li>O resto em até <b>${R.max} vezes</b>, uma por mês.</li><li>${R.acr?"Preço a prazo: <b>"+R.acr+"% a mais</b> que o à vista. Diga ao cliente o total antes de fechar.":"<b>Mesmo preço</b> do à vista."}</li><li>Cada cliente tem um <b>limite</b> (o padrão é ${brl(R.limCli)}). O app avisa se passar.</li><li>Só produtos com 💳 entram no crediário.</li>${m?`<li>Atraso: multa de ${m}% (a lei não deixa passar de 2%).</li>`:""}</ul>
 <h3>Passo a passo no balcão</h3><ol><li>🛒 Vender → escolha o produto → toque em <b>Crediário</b>.</li><li>Escreva o nome do cliente. O app já põe a entrada mínima.</li><li>Confira as parcelas e o 1º vencimento (um mês depois).</li><li>Receba a entrada, toque em <b>Conferir</b> e depois em registrar.</li><li>Imprima ou mande o <b>recibo</b> com as parcelas. O cliente guarda.</li></ol>
 <h3>Quando o cliente vem pagar</h3><p>Toque em <b>📒 Recebi uma parcela</b>, escolha o cliente, toque em <b>Recebi</b> e entregue o recibo.</p>
 <h3>Se o app disser "não liberado"</h3><p>Não force. Leia o motivo para o cliente com calma, ofereça entrada maior ou menos parcelas, ou venda à vista. Na dúvida: 🆘 Pedir ajuda ao Alex.</p>`}
@@ -562,7 +568,16 @@ $("#h-inicio").onclick=()=>irPara("inicio");
 $("#modo-btn").onclick=()=>{D.cfg.modo=modoSimples()?"completo":"simples";save();render();window.scrollTo(0,0);toast(modoSimples()?"Modo balcão: só o essencial":"Todas as abas abertas")};
 document.querySelectorAll("[data-ia]").forEach(b=>b.onclick=()=>{const a=b.dataset.ia;if(a==="fechar"){irPara("caixa");setTimeout(()=>$("#c-conta").scrollIntoView({behavior:"smooth",block:"center"}),80);return}irPara(a)});
 /* v0.8: CREDIÁRIO COM LIMITE (capital não pode parar) */
-const regrasCred=()=>({conv:D.cfg.credConv!==false,ent:Number(D.cfg.credEnt??30),max:Number(D.cfg.credMax??4),acr:Number(D.cfg.credAcr??0),limCli:Number(D.cfg.credLimCli??1000)});
+/* v1.8: crediário por balcão (frente) */
+const CRED_FR_PADRAO={"Mercadinho":{tipo:"fiado",ent:0,max:1,acr:0,lim:200},"Eletro":{tipo:"parcelado",ent:50,max:4,acr:3,lim:3000},"Canoas":{tipo:"parcelado",ent:50,max:3,acr:3,lim:5000},"Náutica":{tipo:"parcelado",ent:50,max:3,acr:3,lim:3000}};
+const credFr=()=>{const g=D.cfg.credFr||{},o={};Object.keys(CRED_FR_PADRAO).forEach(k=>o[k]=Object.assign({},CRED_FR_PADRAO[k],g[k]||{}));Object.keys(g).forEach(k=>{if(!o[k])o[k]=g[k]});return o};
+const regrasCred=fr=>{const b={conv:D.cfg.credConv!==false,ent:Number(D.cfg.credEnt??30),max:Number(D.cfg.credMax??4),acr:Number(D.cfg.credAcr??0),acrMes:0,limCli:Number(D.cfg.credLimCli??1000),tipo:"parcelado",frente:""};const r=fr&&credFr()[fr];if(!r)return b;
+ return Object.assign(b,{ent:Number(r.ent)||0,max:r.tipo==="fiado"?1:Math.max(1,Number(r.max)||1),acr:0,acrMes:r.tipo==="fiado"?0:(Number(r.acr)||0),limCli:Number(r.lim)||b.limCli,tipo:r.tipo||"parcelado",frente:fr})};
+const totalPrazo=(RC,val,ent,np)=>RC.acrMes?Math.round((ent+(val-ent)*(1+RC.acrMes/100*np))*100)/100:RC.acr?Math.round(val*(1+RC.acr/100)*100)/100:val;
+function frenteVenda(){const n=$("#v-prod").value.trim().toLowerCase(),p=D.prods.find(x=>x.nome.toLowerCase()===n);return $("#v-frente").value.trim()||(p&&p.frente)||"Loja geral"}
+function textoRegra(k,r){return r.tipo==="fiado"?`<li><b>${esc(k)}:</b> fiado do mês. Sem entrada e sem acréscimo, até ${brl(r.lim)}. Paga tudo no mês seguinte.</li>`:`<li><b>${esc(k)}:</b> entrada de pelo menos ${r.ent}%, o resto em até ${r.max} vezes${Number(r.acr)?`, com acréscimo de ${r.acr}% ao mês sobre o que falta`:", sem acréscimo"}. Limite ${brl(r.lim)}.</li>`}
+function renderCredFr(){const o=credFr();$("#a-credfr").innerHTML=`<table style="border-collapse:collapse;font-size:15px"><tr><th>Balcão</th><th>Tipo</th><th>Entrada %</th><th>Máx. vezes</th><th>Acrésc. % ao mês</th><th>Limite R$</th></tr>`+Object.keys(o).map(k=>{const r=o[k];return `<tr><td><b>${esc(k)}</b></td><td><select data-cf="${esc(k)}|tipo"><option value="parcelado"${r.tipo!=="fiado"?" selected":""}>Parcelado</option><option value="fiado"${r.tipo==="fiado"?" selected":""}>Fiado do mês</option></select></td>${["ent","max","acr","lim"].map(c=>`<td><input type="number" min="0" step="${c==="lim"?50:0.5}" style="width:90px" data-cf="${esc(k)}|${c}" value="${r[c]??""}"></td>`).join("")}</tr>`}).join("")+"</table>"}
+function lerCredFr(){const o={};document.querySelectorAll("[data-cf]").forEach(i=>{const [k,c]=i.dataset.cf.split("|");o[k]=o[k]||{};o[k][c]=c==="tipo"?i.value:Math.max(0,Number(i.value)||0)});if(Object.keys(o).length)D.cfg.credFr=o}
 const credLim=()=>Math.max(0,Math.min(100,Number(D.cfg.credLim??35)));
 function credInfo(){const ab=D.parcelas.filter(p=>!p.pago);let custoRua=0,aRec=0;
  [...new Set(ab.map(p=>p.venda))].forEach(vid=>{const v0=D.vendas.find(v=>v.id===vid)||{};const ps=D.parcelas.filter(p=>p.venda===vid);const fin=ps.reduce((a,p)=>a+p.valor,0)||1;const resto=ps.filter(p=>!p.pago).reduce((a,p)=>a+p.valor-(p.valorPago||0),0);aRec+=resto;
@@ -936,6 +951,25 @@ $("#f-csv").onclick=()=>{const n=FRENTE;const ids=new Set(D.vendas.filter(v=>!v.
   D.saidas.filter(s=>s.frente===n).map(s=>["despesa",s.data,s.desc,1,String(-s.valor).replace(".",","),meiNome(s.mei),""]),
   (D.docs||[]).filter(x=>x.frente===n).map(x=>["documento",x.data,x.tipo+": "+x.desc,"","",meiNome(x.mei),[x.num,x.val?"vale até "+x.val:"",x.onde].filter(Boolean).join(" | ")]));
  baixar(`microloja-${n.normalize("NFD").replace(/[^\w]/g,"").toLowerCase()}-${hoje()}.csv`,csv(rows),"text/csv")};
+/* v1.8: LEITOR DE CÓDIGO (câmera e leitor de mão) */
+const prodPorCodigo=c=>{c=String(c||"").trim();return c?D.prods.find(p=>p.ean===c||(p.eans||[]).includes(c)):null};
+let scanStream=null,scanAlvo="venda",eanPend="";
+async function abrirScan(alvo){scanAlvo=alvo;
+ if(!("BarcodeDetector" in window)||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia))return toast("Este aparelho não lê pela câmera. Use o leitor de mão ou digite o código.");
+ let det;try{det=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39","qr_code"]})}catch(e){try{det=new BarcodeDetector()}catch(e2){return toast("Este aparelho não lê pela câmera.")}}
+ try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})}catch(e){return toast("A câmera não abriu. Permita a câmera para este app no Chrome.")}
+ const v=$("#scan-v");v.srcObject=scanStream;$("#scan").style.display="block";try{await v.play()}catch(e){}
+ const loop=async()=>{if(!scanStream)return;try{const r=await det.detect(v);if(r&&r.length&&r[0].rawValue){const c=r[0].rawValue;fecharScan();if(navigator.vibrate)navigator.vibrate(80);codigoLido(c,scanAlvo);return}}catch(e){}setTimeout(loop,250)};loop()}
+function fecharScan(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$("#scan").style.display="none"}
+function codigoLido(c,alvo){c=String(c).trim();if(!c)return;const p=prodPorCodigo(c);
+ if(alvo==="estoque"){$("#e-ean").value=c;if(p){$("#e-nome").value=p.nome;toast("Produto já cadastrado: "+p.nome)}else toast("Código novo. Escreva o nome do produto.");return}
+ irPara("vender");if(p){$("#v-prod").value=p.nome;$("#v-qt").value=1;$("#v-prod").dispatchEvent(new Event("change"));eanPend="";toast("✔ "+p.nome)}
+ else{eanPend=c;$("#v-prod").value="";$("#v-prod").focus();toast("Código ainda não cadastrado. Escolha o produto pelo nome: o app guarda o código nele.")}}
+$("#v-scan").onclick=()=>abrirScan("venda");$("#e-scan").onclick=()=>abrirScan("estoque");$("#scan-x").onclick=fecharScan;
+$("#v-prod").addEventListener("keydown",e=>{if(e.key!=="Enter")return;const x=$("#v-prod").value.trim();if(/^\d{6,14}$/.test(x)){e.preventDefault();codigoLido(x,"venda")}});
+$("#v-prod").addEventListener("change",()=>{const x=$("#v-prod").value.trim();if(/^\d{6,14}$/.test(x))codigoLido(x,"venda")});
+$("#e-ean").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();codigoLido($("#e-ean").value,"estoque")}});
+{let kb="",kt=0;document.addEventListener("keydown",e=>{const tg=(e.target&&e.target.tagName)||"";if(/INPUT|TEXTAREA|SELECT/.test(tg))return;const n=Date.now();if(n-kt>80)kb="";kt=n;if(e.key==="Enter"){if(/^\d{6,14}$/.test(kb)){e.preventDefault();codigoLido(kb,"venda")}kb="";return}if(/^[0-9]$/.test(e.key))kb+=e.key})}
 function render(){
  $("#hoje").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
  $("#lista-prod").innerHTML=D.prods.map(p=>`<option value="${esc(p.nome)}">`).join("");
@@ -980,7 +1014,7 @@ function render(){
  const eq=$("#e-busca").value.trim().toLowerCase();
  const valEst=D.prods.reduce((a,p)=>a+(Number(p.custo)||0)*Math.max(0,Number(p.qt)||0),0);const baixo=D.prods.filter(p=>(Number(p.qt)||0)<=1);
  const eC=credInfo(); $("#e-kpis").innerHTML=`<div class="kpi"><b>${D.prods.length}</b><span>Produtos cadastrados</span></div><div class="kpi ${eC.pctProd>eC.lim?"alerta":""}"><b>💳 ${eC.n} de ${eC.N}</b><span>aceitam crediário (${eC.pctProd.toFixed(0)}%; limite ${eC.lim}%)</span></div><div class="kpi"><b>${brl(valEst)}</b><span>Estoque a preço de custo</span></div><div class="kpi alerta"><b>${baixo.length}</b><span>Com 1 ou nenhuma unidade</span></div>`;
- const ps=D.prods.filter(p=>!eq||p.nome.toLowerCase().includes(eq)||(p.cat||"").toLowerCase().includes(eq)||(p.frente||"").toLowerCase().includes(eq)||(p.marca||"").toLowerCase().includes(eq)).sort((a,b)=>a.nome.localeCompare(b.nome));
+ const ps=D.prods.filter(p=>!eq||p.nome.toLowerCase().includes(eq)||(p.cat||"").toLowerCase().includes(eq)||(p.frente||"").toLowerCase().includes(eq)||(p.marca||"").toLowerCase().includes(eq)||(p.ean||"")===eq).sort((a,b)=>a.nome.localeCompare(b.nome));
  $("#e-lista").innerHTML=ps.length?`<table><tr><th>Produto</th><th>Frente · categoria</th><th class="num">Qtde</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Margem</th><th>Crediário</th><th></th></tr>${ps.map(p=>{const m=p.preco&&p.custo?Math.round((p.preco-p.custo)/p.preco*100)+"%":"";return `<tr><td>${esc(p.nome)}${p.marca?'<br><span class="muted">'+esc(p.marca)+'</span>':""}</td><td>${esc(p.frente||"")}${p.cat?" · "+esc(p.cat):""}${p.anvisa?'<br><span class="muted">Anvisa '+esc(p.anvisa)+'</span>':""}${p.validade?'<br><span class="muted">validade '+esc(p.validade)+'</span>':""}</td><td class="num" style="${p.qt<=1?"color:var(--r);font-weight:bold":""}">${p.qt}</td><td class="num">${brl(p.custo)}</td><td class="num">${brl(p.preco)}</td><td class="num">${m}</td><td><button class="small big ${p.cred?"":"sec"}" data-crx="${p.id}">${p.cred?"💳 sim":"não"}</button></td><td><button class="small big sec" data-aj="${p.id}">Contar</button></td></tr>`}).join("")}</table>`:'<p class="muted">Nenhum produto. Use "Chegou mercadoria" para cadastrar.</p>';
  document.querySelectorAll("[data-aj]").forEach(b=>b.onclick=()=>ajustarProduto(b.dataset.aj));document.querySelectorAll("[data-crx]").forEach(b=>b.onclick=()=>marcarCred(b.dataset.crx));
  /* mes */
@@ -999,7 +1033,7 @@ function render(){
  const top={};vm.forEach(v=>{top[v.prod]=top[v.prod]||{q:0,v:0};top[v.prod].q+=v.qt;top[v.prod].v+=v.valor});
  $("#m-top").innerHTML=Object.entries(top).sort((a,b)=>b[1].v-a[1].v).slice(0,10).map(([k,o])=>`<div>${esc(k)} — ${o.q} un. — <b>${brl(o.v)}</b></div>`).join("")||'<p class="muted">—</p>';
  /* config */
- ["loja","cidade","fone","cnpj1","ie1","cnpj2","ie2","alexzap","remoto","insta","tiktok"].forEach(k=>$("#a-"+k).value=D.cfg[k]||"");$("#a-end").value=D.cfg.endereco||"";$("#a-mei1").value=D.cfg.mei1;$("#a-mei2").value=D.cfg.mei2;$("#a-multa").value=D.cfg.multa;$("#a-credlim").value=credLim();const RC=regrasCred();$("#a-credconv").value=RC.conv?"1":"0";$("#a-credent").value=RC.ent;$("#a-credmax").value=RC.max;$("#a-credacr").value=RC.acr;$("#a-credlimcli").value=RC.limCli;$("#a-frentes").value=D.cfg.frentes.join(", ");
+ ["loja","cidade","fone","cnpj1","ie1","cnpj2","ie2","alexzap","remoto","insta","tiktok"].forEach(k=>$("#a-"+k).value=D.cfg[k]||"");$("#a-end").value=D.cfg.endereco||"";$("#a-mei1").value=D.cfg.mei1;renderCredFr();$("#a-mei2").value=D.cfg.mei2;$("#a-multa").value=D.cfg.multa;$("#a-credlim").value=credLim();const RC=regrasCred();$("#a-credconv").value=RC.conv?"1":"0";$("#a-credent").value=RC.ent;$("#a-credmax").value=RC.max;$("#a-credacr").value=RC.acr;$("#a-credlimcli").value=RC.limCli;$("#a-frentes").value=D.cfg.frentes.join(", ");
  $("#b-ult").textContent=D.ultBackup?"Última cópia salva em "+new Date(D.ultBackup).toLocaleString("pt-BR"):"Nenhuma cópia salva ainda.";
  const nv=renderContas(h);
  $("#v-balcoes").innerHTML=D.cfg.frentes.map(n=>{const i=frInfo(n);return `<button data-vfr="${esc(n)}" style="border-color:${i.cor}">${i.ic} ${esc(n)}</button>`}).join("");document.querySelectorAll("[data-vfr]").forEach(b=>b.onclick=()=>{abrirFrente(b.dataset.vfr);setTimeout(()=>$("#f-prods").scrollIntoView({behavior:"smooth",block:"start"}),80)});
@@ -1106,8 +1140,9 @@ async function sincronizar(manual){const url=(D.cfg.nuvemUrl||"").trim();if(!url
 window.agendarNuvem=()=>{if(!D.cfg.nuvemUrl)return;clearTimeout(NV.t);NV.t=setTimeout(()=>sincronizar(false),20000)};
 window.addEventListener("online",()=>sincronizar(false));setInterval(()=>sincronizar(false),5*60000);setTimeout(()=>sincronizar(false),3000);
 $("#nv-agora").onclick=()=>{D.cfg.nuvemUrl=$("#nv-url").value.trim();D.cfg.nuvemChave=$("#nv-chave").value.trim();localStorage.setItem(KEY,JSON.stringify(D));sincronizar(true)};
-$("#a-salvar").onclick=()=>{D.cfg.credConv=$("#a-credconv").value==="1";D.cfg.credEnt=Math.max(0,Number($("#a-credent").value)||0);D.cfg.credMax=Math.max(1,Number($("#a-credmax").value)||1);D.cfg.credAcr=Math.max(0,Number($("#a-credacr").value)||0);D.cfg.credLimCli=Math.max(0,Number($("#a-credlimcli").value)||0);["loja","cidade","fone","cnpj1","ie1","cnpj2","ie2","alexzap","remoto","insta","tiktok"].forEach(k=>D.cfg[k]=$("#a-"+k).value.trim());D.cfg.endereco=$("#a-end").value.trim();D.cfg.mei1=$("#a-mei1").value.trim()||"MEI 1";D.cfg.mei2=$("#a-mei2").value.trim()||"MEI 2";D.cfg.multa=Math.min(2,Number($("#a-multa").value)||0);D.cfg.credLim=Math.max(0,Math.min(100,Number($("#a-credlim").value)||35));D.cfg.frentes=$("#a-frentes").value.split(",").map(x=>x.trim()).filter(Boolean);if(!D.cfg.frentes.length)D.cfg.frentes=["Loja geral"];save();$("#v-mei").innerHTML="";render();toast("Ajustes salvos")};
+$("#a-salvar").onclick=()=>{lerCredFr();D.cfg.credConv=$("#a-credconv").value==="1";D.cfg.credEnt=Math.max(0,Number($("#a-credent").value)||0);D.cfg.credMax=Math.max(1,Number($("#a-credmax").value)||1);D.cfg.credAcr=Math.max(0,Number($("#a-credacr").value)||0);D.cfg.credLimCli=Math.max(0,Number($("#a-credlimcli").value)||0);["loja","cidade","fone","cnpj1","ie1","cnpj2","ie2","alexzap","remoto","insta","tiktok"].forEach(k=>D.cfg[k]=$("#a-"+k).value.trim());D.cfg.endereco=$("#a-end").value.trim();D.cfg.mei1=$("#a-mei1").value.trim()||"MEI 1";D.cfg.mei2=$("#a-mei2").value.trim()||"MEI 2";D.cfg.multa=Math.min(2,Number($("#a-multa").value)||0);D.cfg.credLim=Math.max(0,Math.min(100,Number($("#a-credlim").value)||35));D.cfg.frentes=$("#a-frentes").value.split(",").map(x=>x.trim()).filter(Boolean);if(!D.cfg.frentes.length)D.cfg.frentes=["Loja geral"];save();$("#v-mei").innerHTML="";render();toast("Ajustes salvos")};
 render();
 </script>
+
 </body>
 </html>
