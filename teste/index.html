@@ -411,7 +411,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
-  <p class="muted">Versão 1.8 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
+  <p class="muted">Versão 1.9 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
  </div>
 </section>
 </main>
@@ -1101,9 +1101,13 @@ lerArquivo($("#b-cat"),IMP.catalogo=(rows,nome)=>{const ok=rows.filter(r=>r.prod
  if(!confirm(`Importar ${ok.length} produtos de "${nome}"? Produtos com o mesmo nome serão atualizados.`))return;let novos=0;
  ok.forEach(r=>{let p=D.prods.find(x=>x.nome.toLowerCase()===r.produto.toLowerCase());if(!p){p={id:id(),nome:r.produto,cat:"",frente:"Loja geral",custo:0,preco:0,qt:0,entradas:[]};D.prods.push(p);novos++}
   if(r.frente)p.frente=r.frente;if(r.categoria)p.cat=r.categoria;["marca","especificacao","unidade","validade","fornecedor"].forEach(k=>{if(r[k])p[k==="especificacao"?"espec":k==="fornecedor"?"forn":k]=r[k]});if(r.registro_anvisa)p.anvisa=r.registro_anvisa;[["voltagem","Voltagem"],["condicao","Condição"],["garantia","Garantia"]].forEach(([k,c])=>{if(r[k]){p.extras=p.extras||{};p.extras[c]=r[k]}});if(r.crediario)p.cred=/^(s|sim|1|x)/i.test(r.crediario.trim());if(r.mei){const m=r.mei.trim().toLowerCase();p.mei=(m==="2"||m==="mei2"||m===D.cfg.mei2.toLowerCase())?"mei2":(m==="1"||m==="mei1"||m===D.cfg.mei1.toLowerCase())?"mei1":p.mei}
+  const ean=String(r.ean||r.codigo_barras||"").replace(/\D/g,"");if(ean&&ean.length>=6){const outro=prodPorCodigo(ean);if(!outro||outro===p)p.ean=ean}
   const c=numBR(r.custo),pr=numBR(r.preco),q=numBR(r.qtde);if(c!=null)p.custo=c;if(pr!=null)p.preco=pr;if(q!=null)p.qt=q;
   if(p.frente&&!D.cfg.frentes.includes(p.frente))D.cfg.frentes.push(p.frente)});
  save();render();toast(`${ok.length} produtos importados (${novos} novos)`)});
+IMP.config=(rows)=>{const OK={loja:"loja",cidade:"cidade",telefone:"fone",fone:"fone",endereco:"endereco",mei1:"mei1",mei2:"mei2",cnpj1:"cnpj1",cnpj2:"cnpj2",ie1:"ie1",ie2:"ie2",instagram:"insta",insta:"insta",tiktok:"tiktok"};let n=0;
+ rows.forEach(r=>{const k=OK[String(r.campo||"").trim().toLowerCase()];const v=String(r.valor||"").trim();if(k&&v){D.cfg[k]=v;n++}});
+ if(n){save();try{renderMeiOpts()}catch(e){}render()}toast(n+" dado(s) da loja atualizados pela planilha")};
 lerArquivo($("#b-cli"),IMP.clientes=(rows,nome)=>{const ok=rows.filter(r=>r.nome);if(!ok.length)return toast("A planilha não tem a coluna nome");
  if(!confirm(`Importar ${ok.length} clientes de "${nome}"? Clientes com o mesmo nome serão atualizados.`))return;let novos=0;
  ok.forEach(r=>{let c=D.clientes.find(x=>x.nome.toLowerCase()===r.nome.toLowerCase());if(!c){c={id:id(),nome:r.nome,zap:"",end:"",ref:"",lim:0};D.clientes.push(c);novos++}
