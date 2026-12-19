@@ -222,7 +222,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
 <section id="pedidos">
  <div class="card"><h2>Orçamentos, reservas e notas</h2><div class="kpis" id="o-kpis"></div></div>
  <div class="card" id="o-acao-card" style="display:none;border:3px solid var(--a)"><div id="o-acao"></div></div>
- <div class="card" id="w-card"><h3>📲 Pedido que chegou pelo WhatsApp</h3><p class="muted">No WhatsApp, toque e segure a mensagem do pedido, escolha Copiar e cole aqui. O app confere os produtos e usa os preços do app.</p><label>Mensagem do cliente</label><textarea id="w-txt" rows="6" style="width:100%;font-size:18px;box-sizing:border-box"></textarea><div class="row"><div><label>WhatsApp do cliente (para mandar o Pix)</label><input id="w-zap" inputmode="tel" placeholder="(93) 9...."></div></div><button class="big" id="w-ler">Ler o pedido</button><div id="w-res"></div></div>
+ <div class="card" id="w-card"><h3>📲 Pedido que chegou pelo WhatsApp</h3><p class="muted">Jeito rápido: no WhatsApp, toque e segure a mensagem do pedido, toque em Compartilhar (↗) e escolha este app. Ou copie a mensagem e cole aqui. O app confere os produtos e usa os preços do app.</p><label>Mensagem do cliente</label><textarea id="w-txt" rows="6" style="width:100%;font-size:18px;box-sizing:border-box"></textarea><div class="row"><div><label>WhatsApp do cliente (para mandar o Pix)</label><input id="w-zap" inputmode="tel" placeholder="(93) 9...."></div></div><button class="big" id="w-ler">Ler o pedido</button><div id="w-res"></div></div>
  <div class="card"><h3>Novo orçamento</h3>
   <div class="row"><div><label>Frente</label><input id="o-frente" list="lista-frentes" placeholder="Loja geral"></div><div><label>Cliente</label><input id="o-cli" list="lista-cli" autocomplete="off"></div><div><label>WhatsApp</label><input id="o-zap" inputmode="tel"></div></div>
   <div class="row"><div><label>Produto (os desta frente aparecem primeiro; pode misturar)</label><input id="o-prod" list="lista-prod-o" autocomplete="off"><datalist id="lista-prod-o"></datalist></div><div><label>Qtde</label><input id="o-qt" type="number" min="1" value="1" inputmode="numeric"></div><div><label>Preço unitário R$</label><input id="o-preco" type="number" step="0.01" inputmode="decimal"></div></div>
@@ -446,7 +446,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
-  <p class="muted">Versão 1.11.1 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
+  <p class="muted">Versão 1.14 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
  </div>
 </section>
 </main>
@@ -1385,6 +1385,12 @@ window.addEventListener("online",()=>sincronizar(false));setInterval(()=>sincron
 $("#nv-agora").onclick=()=>{D.cfg.nuvemUrl=$("#nv-url").value.trim();D.cfg.nuvemChave=$("#nv-chave").value.trim();localStorage.setItem(KEY,JSON.stringify(D));sincronizar(true)};
 $("#a-salvar").onclick=()=>{lerCredFr();D.cfg.credConv=$("#a-credconv").value==="1";D.cfg.credEnt=Math.max(0,Number($("#a-credent").value)||0);D.cfg.credMax=Math.max(1,Number($("#a-credmax").value)||1);D.cfg.credAcr=Math.max(0,Number($("#a-credacr").value)||0);D.cfg.credLimCli=Math.max(0,Number($("#a-credlimcli").value)||0);["loja","cidade","fone","cnpj1","ie1","cnpj2","ie2","alexzap","remoto","insta","tiktok","pix1","pix2"].forEach(k=>D.cfg[k]=$("#a-"+k).value.trim());D.cfg.endereco=$("#a-end").value.trim();D.cfg.mei1=$("#a-mei1").value.trim()||"MEI 1";D.cfg.mei2=$("#a-mei2").value.trim()||"MEI 2";D.cfg.multa=Math.min(2,Number($("#a-multa").value)||0);D.cfg.credLim=Math.max(0,Math.min(100,Number($("#a-credlim").value)||35));D.cfg.frentes=$("#a-frentes").value.split(",").map(x=>x.trim()).filter(Boolean);if(!D.cfg.frentes.length)D.cfg.frentes=["Loja geral"];save();$("#v-mei").innerHTML="";render();toast("Ajustes salvos")};
 render();
+/* v1.14: pedido compartilhado do WhatsApp (Compartilhar → app). O texto chega no endereço (?text=...) */
+function pedidoCompartilhado(){try{const q=new URLSearchParams(location.search);const t=[q.get("title"),q.get("text"),q.get("url")].filter(Boolean).join("\n").trim();if(!t)return;
+ history.replaceState(null,"",location.pathname);focar("pedidos");$("#w-txt").value=t;
+ const tel=(t.match(/(?:whats(?:app)?|tel|fone|celular)\D{0,6}(\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4})/i)||[])[1];if(tel&&!$("#w-zap").value)$("#w-zap").value=tel;
+ $("#w-ler").click();$("#w-card").scrollIntoView({behavior:"smooth"});toast("Pedido recebido do WhatsApp. Confira e toque em Separar e cobrar.")}catch(e){console.error(e)}}
+pedidoCompartilhado();
 </script>
 
 </body>
