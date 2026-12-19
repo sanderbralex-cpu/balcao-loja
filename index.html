@@ -58,6 +58,8 @@ th{background:var(--vc)}
 @media(max-width:600px){td .small{display:block;width:100%;margin:2px 0;padding:8px 4px}th,td{padding:6px 3px}table{font-size:14px;word-break:break-word}}
 #h-inicio{display:none;margin-left:8px;font-size:20px;padding:10px 16px;border:0;border-radius:10px;background:#fff;color:var(--v);font-weight:bold;cursor:pointer}
 body.simples #h-inicio{display:inline-block}body.simples nav{display:none}body.simples .avancado{display:none!important}
+body.simples .fora{display:none!important}body.focado #h-inicio{display:none}#foco-bar{display:none;position:sticky;top:0;z-index:15;background:#fff8e1;border-bottom:3px solid #8a6d00;padding:8px 10px;align-items:center;gap:10px}#foco-bar.on{display:flex}#foco-bar b{flex:1;font-size:19px}#foco-bar button{font-size:19px;padding:12px 16px;border-radius:12px;border:2px solid #0b6e4f;background:#fff;color:#0b6e4f;font-weight:bold}
+.acao.foto{grid-column:1/-1;background:#fff;color:#1a1a1a;border:4px solid #e0a800}.fotoprev{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.fotoprev img{width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid #ccc}.fotoprev span{display:inline-block;padding:30px 8px;border:1px solid #ccc;border-radius:8px;width:96px;text-align:center;font-size:13px}
 .acoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .acao{border:0;border-radius:16px;padding:18px 16px;font-size:24px;font-weight:bold;color:#fff;background:var(--v);cursor:pointer;text-align:left;min-height:96px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .acao .ic{font-size:40px}.acao small{display:block;font-size:15px;font-weight:normal;opacity:.95}
@@ -89,10 +91,12 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <button data-s="config">💾 Cópia e ajustes</button>
 </nav>
 <main>
+<div id="foco-bar"><b id="foco-tit"></b><button id="foco-volta">🏠 Voltar ao início</button></div>
 
 <!-- VENDER -->
 <section id="inicio" class="on">
  <div class="card"><h2>O que você vai fazer agora?</h2><div class="acoes">
+  <button class="acao foto" data-ia="fotos"><span class="ic">📷</span><span>Foto de boleto ou comprovante<small>pagou, recebeu ou chegou um boleto? tire a foto: ela vai direto para a pasta do Alex</small></span></button>
   <button class="acao" data-ia="vender"><span class="ic">🛒</span><span>Vender<small>dinheiro, Pix, cartão ou crediário</small></span></button>
   <button class="acao" data-ia="crediario" style="background:#8a6d00"><span class="ic">📒</span><span>Recebi uma parcela<small>cliente veio pagar o crediário</small></span></button>
   <button class="acao" data-ia="recepcao" style="background:#1f5fbf"><span class="ic">📦</span><span>Chegou mercadoria<small>com a nota do fornecedor na mão</small></span></button>
@@ -219,6 +223,18 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <input type="file" id="fo-csv" accept=".csv,text/csv"> <button class="big sec" id="fo-exp">📄 Baixar planilha de fornecedores</button></div>
 </section>
 <!-- v1.0: AJUDA REMOTA -->
+<section id="fotos">
+ <div class="card"><h2>📷 Foto de boleto ou comprovante</h2><p class="muted" style="font-size:17px">1. Diga o que é. 2. Tire a foto (ou escolha da galeria). 3. Toque em Enviar. A foto vai para a pasta ENTRADA no Drive, e o Alex lança no app.</p>
+  <label>O que é?</label><div class="opts" id="ft-tipo"><button data-v="paguei">💸 Paguei</button><button data-v="recebi">💰 Recebi</button><button data-v="boleto">🧾 Boleto para pagar</button><button data-v="outro">📄 Outro papel</button></div>
+  <div class="row"><div><label>Valor R$ (se souber)</label><input id="ft-valor" inputmode="decimal"></div><div><label>Do que é (se quiser)</label><input id="ft-obs" placeholder="ex.: luz, fornecedor, cliente"></div></div>
+  <div class="row"><label class="big" style="text-align:center;cursor:pointer;background:#0b6e4f;color:#fff;border-radius:12px">📷 Tirar foto<input id="ft-cam" type="file" accept="image/*" capture="environment" style="display:none"></label><label class="big sec" style="text-align:center;cursor:pointer;border-radius:12px">🖼️ Galeria ou PDF<input id="ft-gal" type="file" accept="image/*,application/pdf" multiple style="display:none"></label></div>
+  <div class="fotoprev" id="ft-prev"></div>
+  <button class="big" id="ft-enviar" style="display:none">✅ Enviar</button>
+  <p id="ft-st" class="muted" style="font-size:17px"></p>
+ </div>
+ <div class="card"><h3>Fotos de hoje</h3><div id="ft-lista"></div></div>
+</section>
+
 <section id="ajuda">
  <div class="card"><h2>🆘 Pedir ajuda ao Alex</h2><p class="muted">Escolha o assunto, escreva do seu jeito e toque em Mandar. O WhatsApp abre com a mensagem pronta (precisa de internet). Se for mais fácil, mande um áudio depois.</p>
   <div class="opts" id="aj-ass"><button class="on">Venda</button><button>Crediário</button><button>Chegou mercadoria</button><button>Nota fiscal</button><button>Conta para pagar</button><button>O aparelho ou o app</button><button>Outra coisa</button></div>
@@ -369,7 +385,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
-  <p class="muted">Versão 1.10 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
+  <p class="muted">Versão 1.11 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
  </div>
 </section>
 </main>
@@ -568,7 +584,40 @@ function renderMarca(){[["a-logo-rec-v","logoRecibo"],["a-logo-ic-v","logoIcone"
 const modoSimples=()=>D.cfg.modo!=="completo";
 $("#h-inicio").onclick=()=>irPara("inicio");
 $("#modo-btn").onclick=()=>{D.cfg.modo=modoSimples()?"completo":"simples";save();render();window.scrollTo(0,0);toast(modoSimples()?"Modo balcão: só o essencial":"Todas as abas abertas")};
-document.querySelectorAll("[data-ia]").forEach(b=>b.onclick=()=>{const a=b.dataset.ia;if(a==="fechar"){irPara("caixa");setTimeout(()=>$("#c-conta").scrollIntoView({behavior:"smooth",block:"center"}),80);return}irPara(a)});
+const FOCO={vender:["vender",[0],"🛒 Vender"],crediario:["crediario",[2,3],"📒 Recebi uma parcela"],recepcao:["recepcao",[0,1,2],"📦 Chegou mercadoria"],pedidos:["pedidos",[1,2,3,4],"📝 Orçamento ou reserva"],caixa:["caixa",[1],"💸 Saiu dinheiro"],fechar:["caixa",[2],"🔒 Fechar o dia"],contas:["contas",[1,3],"🧾 Pagar uma conta"],config:["config",null,"💾 Guardar cópia"],vitrine:["vitrine",null,"📸 Mostrar nas redes"],ajuda:["ajuda",null,"🆘 Pedir ajuda ao Alex"],fotos:["fotos",null,"📷 Foto de boleto ou comprovante"]};
+function tirarFoco(){document.querySelectorAll(".fora").forEach(x=>x.classList.remove("fora"));$("#foco-bar").classList.remove("on");document.body.classList.remove("focado");document.querySelectorAll(".foco-mais").forEach(x=>x.remove())}
+function focar(a){const f=FOCO[a]||[a,null,""];irPara(f[0]);if(!modoSimples())return;const sec=$("#"+f[0]);const cards=[...sec.querySelectorAll(":scope > .card")];
+ if(f[1]){cards.forEach((c,i)=>c.classList.toggle("fora",!f[1].includes(i)));const m=document.createElement("div");m.className="card foco-mais";m.innerHTML='<button class="big sec">🏠 Voltar ao início</button><button class="big sec" style="font-size:16px;margin-top:8px">Mostrar o resto desta tela</button>';sec.appendChild(m);const bs=m.querySelectorAll("button");bs[0].onclick=()=>irPara("inicio");bs[1].onclick=()=>{sec.querySelectorAll(".fora").forEach(x=>x.classList.remove("fora"));m.remove()}}
+ $("#foco-tit").textContent=f[2];$("#foco-bar").classList.add("on");document.body.classList.add("focado")}
+$("#foco-volta").onclick=()=>irPara("inicio");
+document.querySelectorAll("[data-ia]").forEach(b=>b.onclick=()=>focar(b.dataset.ia));
+/* fotos de boletos e comprovantes (v1.11) */
+const FKEY=KEY+"_fotos";let FT={tipo:"",arq:[]};
+const filaFotos=()=>{try{return JSON.parse(localStorage.getItem(FKEY)||"[]")}catch(e){return[]}};
+const salvaFila=f=>{try{localStorage.setItem(FKEY,JSON.stringify(f));return true}catch(e){toast("Memória cheia: envie as fotos guardadas antes de tirar outras");return false}};
+opts("#ft-tipo",v=>{FT.tipo=v});
+function lerFoto(file){return new Promise((ok,er)=>{const rd=new FileReader();rd.onerror=er;if(file.type==="application/pdf"){if(file.size>8e6){toast("PDF muito grande (máx. 8 MB)");return ok(null)}rd.onload=()=>ok({mime:"application/pdf",b64:String(rd.result).split(",")[1],ext:"pdf",prev:""});return rd.readAsDataURL(file)}
+ rd.onload=()=>{const im=new Image();im.onload=()=>{const M=1600,k=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);const u=c.toDataURL("image/jpeg",0.72);ok({mime:"image/jpeg",b64:u.split(",")[1],ext:"jpg",prev:u})};im.onerror=()=>ok(null);im.src=rd.result};rd.readAsDataURL(file)})}
+async function escolheuFotos(inp){for(const f of inp.files){const x=await lerFoto(f);if(x)FT.arq.push(x)}inp.value="";mostraPrev()}
+function mostraPrev(){$("#ft-prev").innerHTML=FT.arq.map((x,i)=>x.prev?`<img src="${x.prev}" alt="foto ${i+1}">`:`<span>📄 PDF</span>`).join("");$("#ft-enviar").style.display=FT.arq.length?"block":"none";$("#ft-enviar").textContent=`✅ Enviar ${FT.arq.length>1?FT.arq.length+" fotos":"a foto"}`}
+$("#ft-cam").onchange=e=>escolheuFotos(e.target);$("#ft-gal").onchange=e=>escolheuFotos(e.target);
+$("#ft-enviar").onclick=async()=>{if(!FT.tipo)return toast("Toque antes em: Paguei, Recebi, Boleto ou Outro");
+ const fila=filaFotos();const dt=new Date();FT.arq.forEach((x,i)=>fila.push({fid:D.cfg.aparelho+"-"+dt.getTime().toString(36)+"-"+i,data:hoje(),hora:dt.toTimeString().slice(0,5),tipo:FT.tipo,valor:$("#ft-valor").value.trim(),obs:$("#ft-obs").value.trim(),mime:x.mime,ext:x.ext,b64:x.b64}));
+ if(!salvaFila(fila))return;FT={tipo:"",arq:[]};document.querySelectorAll("#ft-tipo button").forEach(b=>b.classList.remove("on"));$("#ft-valor").value="";$("#ft-obs").value="";mostraPrev();await enviarFotos(true);render()};
+async function enviarFotos(manual){const url=(D.cfg.nuvemUrl||"").trim();let fila=filaFotos();if(!fila.length)return;
+ if(!url){$("#ft-st").textContent="📦 "+fila.length+" foto(s) guardada(s) no aparelho. A planilha da loja ainda não está ligada: avise o Alex.";return}
+ if(!navigator.onLine){$("#ft-st").textContent="📦 "+fila.length+" foto(s) guardada(s): vão sozinhas quando a internet voltar.";if(manual)toast("Sem internet: a foto fica guardada");return}
+ if(enviarFotos.ocupado)return;enviarFotos.ocupado=true;$("#ft-st").textContent="⏳ Enviando…";let env=0,erro="";
+ try{for(const f of fila.slice()){const r=await (await fetch(url,{method:"POST",body:JSON.stringify({chave:D.cfg.nuvemChave||"",acao:"foto",aparelho:D.cfg.aparelho||"",foto:f})})).json();
+   if(r.ok&&r.foto_ok){fila=filaFotos().filter(x=>x.fid!==f.fid);salvaFila(fila);(D.fotosEnv=D.fotosEnv||[]).push({data:f.data,hora:f.hora,tipo:f.tipo,valor:f.valor,obs:f.obs,arquivo:r.arquivo||""});env++}
+   else{erro=r.ok?"script antigo":"recusado";break}}}
+ catch(e){erro="sem conexão"}finally{enviarFotos.ocupado=false}
+ if(env){D.fotosEnv=D.fotosEnv.slice(-200);localStorage.setItem(KEY,JSON.stringify(D))}
+ const rest=filaFotos().length;$("#ft-st").textContent=(env?"✅ "+env+" foto(s) enviada(s) para a pasta ENTRADA. ":"")+(rest?"📦 "+rest+" ainda guardada(s)"+(erro==="script antigo"?": o Alex precisa atualizar o script da planilha (v1.7).":" (tenta de novo sozinho)."):"");
+ if(manual&&env)toast("Foto enviada ✔")}
+function renderFotos(){const h=hoje();const ls=(D.fotosEnv||[]).filter(x=>x.data===h),fila=filaFotos();const T={paguei:"💸 Paguei",recebi:"💰 Recebi",boleto:"🧾 Boleto",outro:"📄 Outro"};
+ $("#ft-lista").innerHTML=(fila.length?`<p><b>📦 ${fila.length} guardada(s) esperando envio</b> <button class="sec" id="ft-tenta">Enviar agora</button></p>`:"")+(ls.length?ls.map(x=>`<div>${x.hora} · ${T[x.tipo]||x.tipo}${x.valor?" · R$ "+esc(x.valor):""}${x.obs?" · "+esc(x.obs):""} ✅</div>`).join(""):'<p class="muted">Nenhuma foto enviada hoje.</p>');
+ const b=$("#ft-tenta");if(b)b.onclick=()=>enviarFotos(true)}
 /* v0.8: CREDIÁRIO COM LIMITE (capital não pode parar) */
 /* v1.8: crediário por balcão (frente) */
 const CRED_FR_PADRAO={"Mercadinho":{tipo:"fiado",ent:0,max:1,acr:0,lim:200},"Eletro":{tipo:"parcelado",ent:50,max:4,acr:3,lim:3000},"Canoas":{tipo:"parcelado",ent:50,max:3,acr:3,lim:5000},"Náutica":{tipo:"parcelado",ent:50,max:3,acr:3,lim:3000}};
@@ -879,7 +928,7 @@ const toISO=v=>{if(!v)return"";v=String(v).trim();const m=v.match(/^(\d{1,2})\/(
 const validadeProd=p=>toISO((p.extras&&p.extras["Validade"])||p.validade);
 const vencStatus=p=>{if(!p||p.retirado)return "";const v=validadeProd(p);if(!v)return "";return v<hoje()?"vencido":v<=em30()?"vencendo":""};
 const em30=()=>{const d=new Date();d.setDate(d.getDate()+30);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-function irPara(sec){document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x.dataset.s===sec));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===sec));render();window.scrollTo(0,0)}
+function irPara(sec){tirarFoco();document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x.dataset.s===sec));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===sec));render();window.scrollTo(0,0)}
 function abrirFrente(n){FRENTE=n;$("#f-busca").value="";irPara("frente")}
 function frenteDados(n,h){const mm=h.slice(0,7);const vs=D.vendas.filter(v=>!v.recebimento&&(v.frente||"Loja geral")===n);const ps=D.prods.filter(p=>(p.frente||"Loja geral")===n);
  const lim=em30();const venc=ps.filter(p=>vencStatus(p));const docs=(D.docs||[]).filter(d=>d.frente===n);const docsV=docs.filter(d=>d.val&&d.val<=lim);
@@ -1041,6 +1090,7 @@ function render(){
  {const ls=D.prods.filter(p=>validadeProd(p)&&(vencStatus(p)||p.retirado)).sort((a,b)=>validadeProd(a).localeCompare(validadeProd(b)));
  $("#m-venc").innerHTML=ls.length?`<table><tr><th>Produto</th><th>Balcão</th><th>Validade</th><th>Situação</th><th></th></tr>${ls.map(p=>{const vs=vencStatus(p);return `<tr><td>${esc(p.nome)}</td><td>${esc(p.frente||"Loja geral")}</td><td>${fdata(validadeProd(p))}</td><td>${p.retirado?'<span class="tag">separado</span>':vs==="vencido"?'<span class="tag atr">VENCIDO</span>':'<span class="tag">vence logo</span>'}</td><td><button class="sec" data-sep="${p.id}">${p.retirado?"Voltar à venda":"Separei"}</button></td></tr>`}).join("")}</table>`:'<p class="muted">Nenhum produto vencido ou vencendo. 👍</p>';
  document.querySelectorAll("#m-venc [data-sep]").forEach(b=>b.onclick=()=>{const p=D.prods.find(x=>x.id===b.dataset.sep);if(!p)return;p.retirado=!p.retirado;save();render()})}
+try{renderFotos()}catch(e){}
  /* config */
  ["loja","cidade","fone","cnpj1","ie1","cnpj2","ie2","alexzap","remoto","insta","tiktok"].forEach(k=>$("#a-"+k).value=D.cfg[k]||"");$("#a-end").value=D.cfg.endereco||"";$("#a-mei1").value=D.cfg.mei1;renderCredFr();$("#a-mei2").value=D.cfg.mei2;$("#a-multa").value=D.cfg.multa;$("#a-credlim").value=credLim();const RC=regrasCred();$("#a-credconv").value=RC.conv?"1":"0";$("#a-credent").value=RC.ent;$("#a-credmax").value=RC.max;$("#a-credacr").value=RC.acr;$("#a-credlimcli").value=RC.limCli;$("#a-frentes").value=D.cfg.frentes.join(", ");
  $("#b-ult").textContent=D.ultBackup?"Última cópia salva em "+new Date(D.ultBackup).toLocaleString("pt-BR"):"Nenhuma cópia salva ainda.";
@@ -1149,7 +1199,7 @@ async function sincronizar(manual){const url=(D.cfg.nuvemUrl||"").trim();if(!url
   if(ok.length){localStorage.setItem(KEY,JSON.stringify(D));r=await post({acao:"enviar",aparelho:D.cfg.aparelho,aplicados:ok,dados:tabelasNuvem()});render()}
   D.cfg.nuvemUlt=Date.now();st((r.aviso==="outro_aparelho"?"☁️ Só recebendo (outro aparelho é o principal) · ":"☁️ Sincronizado em ")+new Date().toLocaleString("pt-BR")+(ok.length?` · ${ok.length} lote(s) recebido(s) da planilha`:""));render();if(manual)toast("Planilha da loja em dia ✔")}
  catch(e){st("⚠ Não sincronizou ("+(e.message||e)+"). Tenta de novo sozinho.");if(manual)toast("Não consegui falar com a planilha")}
- finally{NV.ocupado=false}}
+ finally{NV.ocupado=false;enviarFotos(false)}}
 window.agendarNuvem=()=>{if(!D.cfg.nuvemUrl)return;clearTimeout(NV.t);NV.t=setTimeout(()=>sincronizar(false),20000)};
 window.addEventListener("online",()=>sincronizar(false));setInterval(()=>sincronizar(false),5*60000);setTimeout(()=>sincronizar(false),3000);
 $("#nv-agora").onclick=()=>{D.cfg.nuvemUrl=$("#nv-url").value.trim();D.cfg.nuvemChave=$("#nv-chave").value.trim();localStorage.setItem(KEY,JSON.stringify(D));sincronizar(true)};
