@@ -329,6 +329,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
  <div class="card"><h3>Entradas e saídas por MEI</h3><div id="m-meis"></div></div>
  <div class="card"><h3>Vendas por frente (nicho)</h3><div id="m-frentes"></div></div>
  <div class="card"><h3>Produtos que mais venderam</h3><div id="m-top"></div></div>
+ <div class="card"><h3>⛔ Validade dos produtos</h3><p class="muted">Vencidos e os que vencem em 30 dias. Ao separar da vitrine, toque em "Separei": o aviso some, mas o produto continua aqui como separado.</p><div id="m-venc"></div></div>
 </section>
 
 <!-- CONFIG -->
@@ -368,7 +369,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
-  <p class="muted">Versão 1.9 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
+  <p class="muted">Versão 1.10 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
  </div>
 </section>
 </main>
@@ -405,7 +406,7 @@ function marcaMei(sel,k){document.querySelectorAll(sel+" button").forEach(b=>b.c
 opts("#v-forma",v=>{$("#v-maq-box").style.display=(v==="debito"||v==="credito")?"block":"none";$("#v-cred-box").style.display=v==="crediario"?"block":"none";if(v==="crediario"&&!$("#v-venc").value)$("#v-venc").value=addMes(hoje(),1);preencherCred()});
 $("#v-val").addEventListener("change",preencherCred);
 opts("#v-maq");
-$("#v-prod").addEventListener("change",()=>{const p=D.prods.find(p=>p.nome.toLowerCase()===$("#v-prod").value.trim().toLowerCase());if(p&&p.preco){$("#v-val").value=(p.preco*(Number($("#v-qt").value)||1)).toFixed(2)}if(p&&p.frente)$("#v-frente").value=p.frente;$("#v-credhint").innerHTML=p?(p.cred?'<span class="tag ok">💳 este produto aceita crediário</span>':'<span class="tag atr">⛔ este produto não está liberado para crediário</span>'):"Item fora do cadastro não vai para o crediário.";if(p&&p.mei)marcaMei("#v-mei",p.mei)});
+$("#v-prod").addEventListener("change",()=>{const p=D.prods.find(p=>p.nome.toLowerCase()===$("#v-prod").value.trim().toLowerCase());if(p&&p.preco){$("#v-val").value=(p.preco*(Number($("#v-qt").value)||1)).toFixed(2)}if(p&&p.frente)$("#v-frente").value=p.frente;$("#v-credhint").innerHTML=p?(p.cred?'<span class="tag ok">💳 este produto aceita crediário</span>':'<span class="tag atr">⛔ este produto não está liberado para crediário</span>'):"Item fora do cadastro não vai para o crediário.";{const vs=vencStatus(p);if(vs)$("#v-credhint").innerHTML+=`<br><span class="tag atr" style="font-size:16px">${vs==="vencido"?"⛔ PRODUTO VENCIDO em ":"⏳ vence em "}${fdata(validadeProd(p))}${vs==="vencido"?": não vender":""}</span>`}if(p&&p.mei)marcaMei("#v-mei",p.mei)});
 $("#v-qt").addEventListener("change",()=>$("#v-prod").dispatchEvent(new Event("change")));
 let pend=null;
 function avisoCred(t){$("#v-conf").innerHTML=`<b>⛔ Crediário não liberado.</b><br>${esc(t)}<div class="row"><button class="big sec" id="v-fc2">Entendi</button></div>`;$("#v-conf").style.display="block";$("#v-fc2").onclick=()=>$("#v-conf").style.display="none";$("#v-conf").scrollIntoView({behavior:"smooth",block:"center"})}
@@ -414,6 +415,7 @@ function preencherCred(){if(optVal("#v-forma")!=="crediario")return;const fr=fre
  $("#v-regras").innerHTML=`<b>Regras (${esc(RC.frente||"geral")}):</b> `+(RC.tipo==="fiado"?`fiado do mês, sem acréscimo, paga tudo no mês seguinte`:`${RC.conv?"só clientes da lista · ":""}entrada mínima ${RC.ent}% · até ${RC.max} vezes${RC.acrMes?" · acréscimo "+RC.acrMes+"% ao mês sobre o que falta":RC.acr?" · preço a prazo +"+RC.acr+"%":" · mesmo preço"}`)+" · sem parcela atrasada"}
 $("#v-np").addEventListener("change",recalcTp);$("#v-ent").addEventListener("change",recalcTp);$("#v-prod").addEventListener("change",preencherCred);$("#v-frente").addEventListener("change",preencherCred);
 $("#v-rever").onclick=()=>{
+ {const pv=D.prods.find(p=>p.nome.toLowerCase()===$("#v-prod").value.trim().toLowerCase());if(vencStatus(pv)==="vencido"&&!confirm("⛔ Este produto está VENCIDO desde "+fdata(validadeProd(pv))+".\nProduto vencido não deve ser vendido (cartucho, agulha e tinta: risco para a pele).\n\nVender mesmo assim?"))return}
  const prod=$("#v-prod").value.trim(),qt=Number($("#v-qt").value)||1,val=Number($("#v-val").value),forma=optVal("#v-forma"),mei=optVal("#v-mei");
  if(!prod)return toast("Escreva o produto");if(!(val>0))return toast("Escreva o valor");if(!forma)return toast("Escolha como pagou");if(!mei)return toast("Escolha o MEI");
  const maq=(forma==="debito"||forma==="credito")?optVal("#v-maq"):null;if((forma==="debito"||forma==="credito")&&!maq)return toast("Escolha a maquininha");
@@ -875,11 +877,12 @@ const frInfo=n=>FR_PADRAO[n]||{ic:"🏷️",cor:"#6b5b4b",campos:["Validade"]};
 let FRENTE=null;
 const toISO=v=>{if(!v)return"";v=String(v).trim();const m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(m){const y=m[3].length==2?"20"+m[3]:m[3];return y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")}return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:""};
 const validadeProd=p=>toISO((p.extras&&p.extras["Validade"])||p.validade);
+const vencStatus=p=>{if(!p||p.retirado)return "";const v=validadeProd(p);if(!v)return "";return v<hoje()?"vencido":v<=em30()?"vencendo":""};
 const em30=()=>{const d=new Date();d.setDate(d.getDate()+30);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function irPara(sec){document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x.dataset.s===sec));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===sec));render();window.scrollTo(0,0)}
 function abrirFrente(n){FRENTE=n;$("#f-busca").value="";irPara("frente")}
 function frenteDados(n,h){const mm=h.slice(0,7);const vs=D.vendas.filter(v=>!v.recebimento&&(v.frente||"Loja geral")===n);const ps=D.prods.filter(p=>(p.frente||"Loja geral")===n);
- const lim=em30();const venc=ps.filter(p=>{const v=validadeProd(p);return v&&v<=lim&&(Number(p.qt)||0)>0});const docs=(D.docs||[]).filter(d=>d.frente===n);const docsV=docs.filter(d=>d.val&&d.val<=lim);
+ const lim=em30();const venc=ps.filter(p=>vencStatus(p));const docs=(D.docs||[]).filter(d=>d.frente===n);const docsV=docs.filter(d=>d.val&&d.val<=lim);
  const reserv=ps.filter(p=>p.extras&&p.extras["Reservado para"]);const res=(D.reservas||[]).filter(r=>r.frente===n&&(r.status==="aberta"||r.status==="chegou")),orcs=(D.orcs||[]).filter(o=>o.frente===n&&o.status==="aberto");
  return {vs,ps,hojeV:vs.filter(v=>v.data===h),mesV:vs.filter(v=>v.data.startsWith(mm)),baixo:ps.filter(p=>(Number(p.qt)||0)<=1),venc,docs,docsV,reserv,res,orcs,valEst:ps.reduce((a,p)=>a+(Number(p.custo)||0)*Math.max(0,Number(p.qt)||0),0)}}
 function renderInicio(h){
@@ -889,6 +892,9 @@ function renderInicio(h){
  if(contasV.length)av.push(`<button class="aviso al" data-ir="contas">🧾 ${contasV.length} conta(s) vencida(s): ${brl(sv(contasV))}</button>`);
  if(parcV.length)av.push(`<button class="aviso al" data-ir="crediario">📒 ${parcV.length} parcela(s) atrasada(s) no crediário: ${brl(parcV.reduce((a,p)=>a+p.valor-(p.valorPago||0),0))}</button>`);
  if(docsV.length)av.push(`<button class="aviso" data-fr="${esc(docsV[0].frente)}">📁 ${docsV.length} documento(s) vencendo em 30 dias (${esc([...new Set(docsV.map(d=>d.frente))].join(", "))})</button>`);
+ const pV=D.prods.filter(p=>vencStatus(p)==="vencido"),pS=D.prods.filter(p=>vencStatus(p)==="vencendo");
+ if(pV.length)av.push(`<button class="aviso al" data-ir="mes">⛔ ${pV.length} produto(s) VENCIDO(s): não vender, separar (${esc([...new Set(pV.map(p=>p.frente||"Loja geral"))].join(", "))})</button>`);
+ if(pS.length)av.push(`<button class="aviso" data-ir="mes">⏳ ${pS.length} produto(s) vencem em 30 dias: vender primeiro</button>`);
  const chg=(D.reservas||[]).filter(r=>r.status==="chegou"),atr=(D.reservas||[]).filter(r=>r.status==="aberta"&&r.prazo&&r.prazo<h);
  const ciA=credInfo();if(ciA.pct>=ciA.lim&&ciA.custoRua>0)av.push(`<button class="aviso al" data-ir="crediario">📒 Crediário passou do limite: ${ciA.pct.toFixed(0)}% do capital parado (limite ${ciA.lim}%)</button>`);
  const rcp=(D.recepcoes||[]).filter(r=>r.status==="conferindo");if(rcp.length)av.push(`<button class="aviso" data-ir="recepcao">📥 ${rcp.length} nota(s) de fornecedor esperando conferência</button>`);
@@ -1032,6 +1038,9 @@ function render(){
  $("#m-frentes").innerHTML=Object.entries(fr).sort((a,b)=>b[1].v-a[1].v).map(([k,o])=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="width:130px">${esc(k)}</span><div class="bar" style="flex:1"><i style="width:${o.v/mxf*100}%"></i></div><span class="num" style="width:220px">${brl(o.v)} · ${o.n} vendas${o.l?" · lucro "+brl(o.l):""}</span></div>`).join("")||'<p class="muted">Sem vendas no mês.</p>';
  const top={};vm.forEach(v=>{top[v.prod]=top[v.prod]||{q:0,v:0};top[v.prod].q+=v.qt;top[v.prod].v+=v.valor});
  $("#m-top").innerHTML=Object.entries(top).sort((a,b)=>b[1].v-a[1].v).slice(0,10).map(([k,o])=>`<div>${esc(k)} — ${o.q} un. — <b>${brl(o.v)}</b></div>`).join("")||'<p class="muted">—</p>';
+ {const ls=D.prods.filter(p=>validadeProd(p)&&(vencStatus(p)||p.retirado)).sort((a,b)=>validadeProd(a).localeCompare(validadeProd(b)));
+ $("#m-venc").innerHTML=ls.length?`<table><tr><th>Produto</th><th>Balcão</th><th>Validade</th><th>Situação</th><th></th></tr>${ls.map(p=>{const vs=vencStatus(p);return `<tr><td>${esc(p.nome)}</td><td>${esc(p.frente||"Loja geral")}</td><td>${fdata(validadeProd(p))}</td><td>${p.retirado?'<span class="tag">separado</span>':vs==="vencido"?'<span class="tag atr">VENCIDO</span>':'<span class="tag">vence logo</span>'}</td><td><button class="sec" data-sep="${p.id}">${p.retirado?"Voltar à venda":"Separei"}</button></td></tr>`}).join("")}</table>`:'<p class="muted">Nenhum produto vencido ou vencendo. 👍</p>';
+ document.querySelectorAll("#m-venc [data-sep]").forEach(b=>b.onclick=()=>{const p=D.prods.find(x=>x.id===b.dataset.sep);if(!p)return;p.retirado=!p.retirado;save();render()})}
  /* config */
  ["loja","cidade","fone","cnpj1","ie1","cnpj2","ie2","alexzap","remoto","insta","tiktok"].forEach(k=>$("#a-"+k).value=D.cfg[k]||"");$("#a-end").value=D.cfg.endereco||"";$("#a-mei1").value=D.cfg.mei1;renderCredFr();$("#a-mei2").value=D.cfg.mei2;$("#a-multa").value=D.cfg.multa;$("#a-credlim").value=credLim();const RC=regrasCred();$("#a-credconv").value=RC.conv?"1":"0";$("#a-credent").value=RC.ent;$("#a-credmax").value=RC.max;$("#a-credacr").value=RC.acr;$("#a-credlimcli").value=RC.limCli;$("#a-frentes").value=D.cfg.frentes.join(", ");
  $("#b-ult").textContent=D.ultBackup?"Última cópia salva em "+new Date(D.ultBackup).toLocaleString("pt-BR"):"Nenhuma cópia salva ainda.";
