@@ -224,7 +224,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
 </section>
 <!-- v1.0: AJUDA REMOTA -->
 <section id="fotos">
- <div class="card"><h2>📷 Foto de boleto ou comprovante</h2><p class="muted" style="font-size:17px">1. Diga o que é. 2. Tire a foto (ou escolha da galeria). 3. Toque em Enviar. A foto vai para a pasta ENTRADA no Drive, e o Alex lança no app.</p>
+ <div class="card"><h2>📷 Foto de boleto ou comprovante</h2><p class="muted" style="font-size:17px">1. Diga o que é. 2. Tire a foto (ou escolha da galeria). 3. Toque em Enviar. A foto vai para a pasta da loja no Drive (a mesma onde você já manda os papéis), e o Alex lança no app.</p>
   <label>O que é?</label><div class="opts" id="ft-tipo"><button data-v="paguei">💸 Paguei</button><button data-v="recebi">💰 Recebi</button><button data-v="boleto">🧾 Boleto para pagar</button><button data-v="outro">📄 Outro papel</button></div>
   <div class="row"><div><label>Valor R$ (se souber)</label><input id="ft-valor" inputmode="decimal"></div><div><label>Do que é (se quiser)</label><input id="ft-obs" placeholder="ex.: luz, fornecedor, cliente"></div></div>
   <div class="row"><label class="big" style="text-align:center;cursor:pointer;background:#0b6e4f;color:#fff;border-radius:12px">📷 Tirar foto<input id="ft-cam" type="file" accept="image/*" capture="environment" style="display:none"></label><label class="big sec" style="text-align:center;cursor:pointer;border-radius:12px">🖼️ Galeria ou PDF<input id="ft-gal" type="file" accept="image/*,application/pdf" multiple style="display:none"></label></div>
@@ -385,7 +385,7 @@ body.simples label{font-size:18px}body.simples .big{font-size:22px;padding:18px 
   <label>Limite do crediário (% dos produtos e do capital; combinado: 30 a 40)</label><input id="a-credlim" type="number" min="0" max="100" step="1">
   <button class="big sec" id="a-salvar">Salvar ajustes</button>
   <label>Frentes / nichos da loja (separadas por vírgula)</label><input id="a-frentes">
-  <p class="muted">Versão 1.11 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
+  <p class="muted">Versão 1.11.1 · protótipo · funciona sem internet. Recibo e orçamento saem prontos; a nota fiscal sai como pré-nota e é emitida no app Nota Fiscal Fácil (SEFA-PA) ou, para serviço, no emissor NFS-e.</p>
  </div>
 </section>
 </main>
@@ -613,7 +613,7 @@ async function enviarFotos(manual){const url=(D.cfg.nuvemUrl||"").trim();let fil
    else{erro=r.ok?"script antigo":"recusado";break}}}
  catch(e){erro="sem conexão"}finally{enviarFotos.ocupado=false}
  if(env){D.fotosEnv=D.fotosEnv.slice(-200);localStorage.setItem(KEY,JSON.stringify(D))}
- const rest=filaFotos().length;$("#ft-st").textContent=(env?"✅ "+env+" foto(s) enviada(s) para a pasta ENTRADA. ":"")+(rest?"📦 "+rest+" ainda guardada(s)"+(erro==="script antigo"?": o Alex precisa atualizar o script da planilha (v1.7).":" (tenta de novo sozinho)."):"");
+ const rest=filaFotos().length;$("#ft-st").textContent=(env?"✅ "+env+" foto(s) enviada(s) para a pasta da loja. ":"")+(rest?"📦 "+rest+" ainda guardada(s)"+(erro==="script antigo"?": o Alex precisa atualizar o script da planilha (v1.7.1).":" (tenta de novo sozinho)."):"");
  if(manual&&env)toast("Foto enviada ✔")}
 function renderFotos(){const h=hoje();const ls=(D.fotosEnv||[]).filter(x=>x.data===h),fila=filaFotos();const T={paguei:"💸 Paguei",recebi:"💰 Recebi",boleto:"🧾 Boleto",outro:"📄 Outro"};
  $("#ft-lista").innerHTML=(fila.length?`<p><b>📦 ${fila.length} guardada(s) esperando envio</b> <button class="sec" id="ft-tenta">Enviar agora</button></p>`:"")+(ls.length?ls.map(x=>`<div>${x.hora} · ${T[x.tipo]||x.tipo}${x.valor?" · R$ "+esc(x.valor):""}${x.obs?" · "+esc(x.obs):""} ✅</div>`).join(""):'<p class="muted">Nenhuma foto enviada hoje.</p>');
